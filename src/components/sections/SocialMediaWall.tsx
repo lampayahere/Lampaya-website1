@@ -1,6 +1,7 @@
 import React from 'react';
-import { SOCIAL_WALL_ITEMS, BRAND_INFO } from '../../data/lampayaData';
-import { Instagram, Youtube, Linkedin, Facebook, MessageSquare, ArrowUpRight, Heart, Sparkles } from 'lucide-react';
+import { SOCIAL_WALL_ITEMS } from '../../data/lampayaData';
+import { SITE_CONFIG } from '../../config/siteConfig';
+import { Instagram, Youtube, Linkedin, MessageSquare, ArrowUpRight, Heart, Sparkles } from 'lucide-react';
 
 export const SocialMediaWall: React.FC = () => {
   return (
@@ -21,10 +22,10 @@ export const SocialMediaWall: React.FC = () => {
           From experimental 3D renders to high-impact live events and custom bottle craftsmanship—witness ideas becoming reality.
         </p>
 
-        {/* Platform Icons Row */}
+        {/* Official Platform Icons Row (Centralized siteConfig links) */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a
-            href={BRAND_INFO.contact.instagram}
+            href={SITE_CONFIG.social.instagram}
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-orange-500 hover:border-orange-500 text-xs font-semibold transition-all shadow-xs"
@@ -33,16 +34,7 @@ export const SocialMediaWall: React.FC = () => {
             <span>Instagram</span>
           </a>
           <a
-            href={BRAND_INFO.contact.youtube}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-orange-500 hover:border-orange-500 text-xs font-semibold transition-all shadow-xs"
-          >
-            <Youtube className="w-4 h-4 text-red-500" />
-            <span>YouTube</span>
-          </a>
-          <a
-            href={BRAND_INFO.contact.linkedin}
+            href={SITE_CONFIG.social.linkedin}
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-orange-500 hover:border-orange-500 text-xs font-semibold transition-all shadow-xs"
@@ -51,22 +43,22 @@ export const SocialMediaWall: React.FC = () => {
             <span>LinkedIn</span>
           </a>
           <a
-            href={BRAND_INFO.contact.facebook}
+            href={SITE_CONFIG.social.youtube}
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-orange-500 hover:border-orange-500 text-xs font-semibold transition-all shadow-xs"
           >
-            <Facebook className="w-4 h-4 text-indigo-500" />
-            <span>Facebook</span>
+            <Youtube className="w-4 h-4 text-red-500" />
+            <span>YouTube</span>
           </a>
           <a
-            href={`https://wa.me/919876543210`}
+            href={SITE_CONFIG.social.whatsappUrl}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-orange-500 hover:border-orange-500 text-xs font-semibold transition-all shadow-xs"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-emerald-500 hover:border-emerald-500 text-xs font-semibold transition-all shadow-xs"
           >
             <MessageSquare className="w-4 h-4 text-emerald-500" />
-            <span>WhatsApp Community</span>
+            <span>WhatsApp Official</span>
           </a>
         </div>
       </div>
@@ -74,9 +66,12 @@ export const SocialMediaWall: React.FC = () => {
       {/* Visual Social Wall Feed Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {SOCIAL_WALL_ITEMS.map((item) => (
-          <div
+          <a
             key={item.id}
-            className="group relative rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-lg hover:shadow-2xl hover:border-orange-500/40 transition-all duration-300 hover:-translate-y-1"
+            href={item.url || SITE_CONFIG.social.instagram}
+            target="_blank"
+            rel="noreferrer"
+            className="group relative rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-lg hover:shadow-2xl hover:border-orange-500/40 transition-all duration-300 hover:-translate-y-1 block"
           >
             {/* Visual Media with Scrim */}
             <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-950">
@@ -112,14 +107,14 @@ export const SocialMediaWall: React.FC = () => {
               </p>
 
               <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                <span>Official Feed</span>
+                <span>Official Channel</span>
                 <span className="text-orange-500 font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                  <span>View</span>
+                  <span>Open</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </span>
               </div>
             </div>
-          </div>
+          </a>
         ))}
       </div>
     </section>

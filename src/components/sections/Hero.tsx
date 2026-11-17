@@ -1,6 +1,7 @@
 import React from 'react';
 import { HeroScene3D } from '../3d/HeroScene3D';
 import { BRAND_INFO } from '../../data/lampayaData';
+import { BrandLogo } from '../common/BrandLogo';
 import { ArrowRight, Compass, Sparkles } from 'lucide-react';
 
 interface HeroProps {
@@ -17,8 +18,8 @@ export const Hero: React.FC<HeroProps> = ({ isDark, onOpenBooking }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Brand Etymology & Philosophy Micro-Header */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mb-6 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider border border-orange-500/20">
-            <Sparkles className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 text-amber-700 dark:text-amber-400 text-xs font-semibold uppercase tracking-wider border border-amber-500/30 shadow-xs">
+            <BrandLogo variant="emblem" size="xs" />
             <span>Light + Path + Maya (Creative Imagination)</span>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">·</span>

@@ -67,6 +67,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FBFBFC] dark:bg-[#0A0C10] text-slate-900 dark:text-slate-100 transition-colors duration-300 relative selection:bg-orange-500 selection:text-white">
+      {/* Ultra-subtle fine alabaster micro-grain & LAMPAYA Laptop-Bottle-Web-Journey print overlay */}
+      <div className="fixed inset-0 pointer-events-none z-0 bg-subtle-grain" aria-hidden="true" />
+      <div className="fixed inset-0 pointer-events-none z-0 bg-brand-print" aria-hidden="true" />
+      <div className="relative z-[1]">
       {/* Desktop Fluid Custom Cursor */}
       <CustomCursor />
 
@@ -103,7 +107,7 @@ export default function App() {
           onOpenBooking={() => handleOpenBooking()}
         />
 
-        {/* 5. About LAMPAYA (Genesis, Customized Water Bottles Root, Founders Alok Chaturvedi & Akash) */}
+        {/* 5. Brand Origin & Philosophy (Light + Path + Maya) */}
         <About />
 
         {/* 6. Our Physical Presence (Interactive Uttar Pradesh Map: Varanasi, Lucknow, Prayagraj) */}
@@ -121,7 +125,9 @@ export default function App() {
         <SocialMediaWall />
 
         {/* 9. Contact Us & Official Handles */}
-        <ContactSection />
+        <ContactSection
+          onOpenBooking={() => handleOpenBooking()}
+        />
       </main>
 
       {/* Premium Dark Contrasting Footer */}
@@ -136,6 +142,7 @@ export default function App() {
         prefilledService={prefilledService}
         prefilledCity={prefilledCity}
       />
+      </div>
     </div>
   );
 }

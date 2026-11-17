@@ -20,11 +20,11 @@ const CATEGORIES = [
 ];
 
 export const Portfolio: React.FC<PortfolioProps> = ({ onOpenBooking }) => {
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
 
-  const filteredProjects = activeCategory === 'All'
+  const filteredProjects = !activeCategory || activeCategory === 'All'
     ? PORTFOLIO_PROJECTS
     : PORTFOLIO_PROJECTS.filter(p => p.category.toLowerCase().includes(activeCategory.toLowerCase()));
 
@@ -53,48 +53,53 @@ export const Portfolio: React.FC<PortfolioProps> = ({ onOpenBooking }) => {
             Real ideas. Creative execution. Memorable experiences.
           </p>
         </div>
-
-        {/* Carousel Navigation Arrows */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => scrollCarousel('left')}
-            className="p-3 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-colors shadow-xs"
-            aria-label="Scroll portfolio left"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => scrollCarousel('right')}
-            className="p-3 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-colors shadow-xs"
-            aria-label="Scroll portfolio right"
-          >
-            <ArrowRight className="w-5 h-5" />
-          </button>
-        </div>
       </div>
 
-      {/* Interactive Category Filter Tabs (Compliant with Section 1.A of frontend-design) */}
+      {/* Interactive Category Filter Tabs (No default selection on load) */}
       <div className="flex items-center gap-2 overflow-x-auto pb-4 scrollbar-none mb-8">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setActiveCategory(cat)}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 shrink-0 cursor-pointer ${
-              activeCategory === cat
-                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-slate-800'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
+        {CATEGORIES.map((cat) => {
+          const isSelected = activeCategory === cat;
+          return (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(isSelected ? null : cat)}
+              aria-pressed={isSelected}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 shrink-0 cursor-pointer border ${
+                isSelected
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-md'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200/80 dark:border-slate-800 hover:text-orange-600 dark:hover:text-orange-400 hover:border-orange-400/50 hover:bg-orange-500/5'
+              }`}
+            >
+              {cat}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Horizontal Draggable Carousel */}
-      <div
-        ref={carouselRef}
-        className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0"
-      >
+      {/* Horizontal Draggable Carousel with Side-Center Slide Arrows */}
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => scrollCarousel('left')}
+          aria-label="Scroll portfolio left"
+          className="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white border-2 border-slate-300 dark:border-slate-600 shadow-xl hover:bg-orange-500 hover:text-white hover:border-orange-500 hover:scale-105 active:scale-95 transition-all duration-200 absolute left-2 sm:-left-5 top-1/2 -translate-y-1/2 z-20 cursor-pointer"
+        >
+          <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => scrollCarousel('right')}
+          aria-label="Scroll portfolio right"
+          className="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white border-2 border-slate-300 dark:border-slate-600 shadow-xl hover:bg-orange-500 hover:text-white hover:border-orange-500 hover:scale-105 active:scale-95 transition-all duration-200 absolute right-2 sm:-right-5 top-1/2 -translate-y-1/2 z-20 cursor-pointer"
+        >
+          <ArrowRight className="w-5 h-5 stroke-[2.5]" />
+        </button>
+
+        <div
+          ref={carouselRef}
+          className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-2"
+        >
         {filteredProjects.map((project) => (
           <div
             key={project.id}
@@ -139,6 +144,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ onOpenBooking }) => {
             </div>
           </div>
         ))}
+        </div>
       </div>
 
       {/* CMS-Ready Architecture Notice */}

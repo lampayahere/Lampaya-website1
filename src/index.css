@@ -16,6 +16,28 @@
   }
 }
 
+/* Subtle tactile micro-grain paper/alabaster texture on light background */
+.bg-subtle-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='lampayaNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23lampayaNoise)' opacity='0.025'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+}
+
+.dark .bg-subtle-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='lampayaNoiseDark'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23lampayaNoiseDark)' opacity='0.018'/%3E%3C/svg%3E");
+}
+
+/* Signature LAMPAYA architectural line-art print: Laptop + Custom Bottle + Web + Brand Journey */
+.bg-brand-print {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320' fill='none'%3E%3Cg stroke='%230f172a' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round' opacity='0.065'%3E%3C!-- Laptop (Top Left) --%3E%3Cg transform='translate(28,28) rotate(-8)'%3E%3Crect x='6' y='4' width='44' height='28' rx='3'/%3E%3Cpath d='M0 36h56l-4 5H4l-4-5z'/%3E%3Cpath d='M16 14h24M16 20h15'/%3E%3C/g%3E%3C!-- Custom Branded Bottle (Top Right) --%3E%3Cg transform='translate(205,24) rotate(10)'%3E%3Crect x='14' y='2' width='12' height='6' rx='1.5'/%3E%3Cpath d='M15 8h10l3 8v34a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V16l3-8z'/%3E%3Crect x='12' y='24' width='16' height='14' stroke-dasharray='2 2'/%3E%3Cpath d='M17 31l3-3 3 3'/%3E%3C/g%3E%3C!-- Web Browser & Code (Bottom Left) --%3E%3Cg transform='translate(34,195) rotate(7)'%3E%3Crect x='2' y='2' width='52' height='36' rx='4'/%3E%3Cline x1='2' y1='11' x2='54' y2='11'/%3E%3Ccircle cx='8' cy='6.5' r='1'/%3E%3Ccircle cx='13' cy='6.5' r='1'/%3E%3Ccircle cx='18' cy='6.5' r='1'/%3E%3Cpath d='M20 20l-5 5 5 5M36 20l5 5-5 5M30 18l-4 14'/%3E%3C/g%3E%3C!-- Winding Brand Journey Path & 4-Point Beacon Star (Center / Bottom Right) --%3E%3Cg transform='translate(160,152)'%3E%3Cpath d='M10 118 C 35 96, 8 78, 42 58 C 72 40, 54 22, 82 10' stroke-dasharray='4 4'/%3E%3Ccircle cx='10' cy='118' r='3'/%3E%3Cpath d='M82 -8 L85 3 L96 6 L85 9 L82 20 L79 9 L68 6 L79 3 Z' stroke='%23ea580c'/%3E%3C/g%3E%3C!-- Subtle Connecting Light Trail Accent --%3E%3Cpath d='M92 64 C 130 78, 155 110, 178 138' stroke='%23ea580c' stroke-dasharray='3 5'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 320px 320px;
+}
+
+.dark .bg-brand-print {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320' fill='none'%3E%3Cg stroke='%23f8fafc' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round' opacity='0.045'%3E%3Cg transform='translate(28,28) rotate(-8)'%3E%3Crect x='6' y='4' width='44' height='28' rx='3'/%3E%3Cpath d='M0 36h56l-4 5H4l-4-5z'/%3E%3Cpath d='M16 14h24M16 20h15'/%3E%3C/g%3E%3Cg transform='translate(205,24) rotate(10)'%3E%3Crect x='14' y='2' width='12' height='6' rx='1.5'/%3E%3Cpath d='M15 8h10l3 8v34a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V16l3-8z'/%3E%3Crect x='12' y='24' width='16' height='14' stroke-dasharray='2 2'/%3E%3Cpath d='M17 31l3-3 3 3'/%3E%3C/g%3E%3Cg transform='translate(34,195) rotate(7)'%3E%3Crect x='2' y='2' width='52' height='36' rx='4'/%3E%3Cline x1='2' y1='11' x2='54' y2='11'/%3E%3Ccircle cx='8' cy='6.5' r='1'/%3E%3Ccircle cx='13' cy='6.5' r='1'/%3E%3Ccircle cx='18' cy='6.5' r='1'/%3E%3Cpath d='M20 20l-5 5 5 5M36 20l5 5-5 5M30 18l-4 14'/%3E%3C/g%3E%3Cg transform='translate(160,152)'%3E%3Cpath d='M10 118 C 35 96, 8 78, 42 58 C 72 40, 54 22, 82 10' stroke-dasharray='4 4'/%3E%3Ccircle cx='10' cy='118' r='3'/%3E%3Cpath d='M82 -8 L85 3 L96 6 L85 9 L82 20 L79 9 L68 6 L79 3 Z' stroke='%23fb923c'/%3E%3C/g%3E%3Cpath d='M92 64 C 130 78, 155 110, 178 138' stroke='%23fb923c' stroke-dasharray='3 5'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 /* Custom subtle noise and glass styles */
 .glass-panel {
   background: rgba(255, 255, 255, 0.72);

@@ -34,18 +34,7 @@ export interface Project {
   accentColor: string;
 }
 
-export interface Founder {
-  name: string;
-  role: string;
-  bio: string;
-  quote: string;
-  linkedin?: string;
-  instagram?: string;
-  twitter?: string;
-  avatarSeed: string;
-}
-
-export interface CityHub {
+export interface PhysicalHub {
   id: 'varanasi' | 'lucknow' | 'prayagraj';
   name: string;
   hindiName: string;
@@ -53,8 +42,18 @@ export interface CityHub {
   description: string;
   teamAvailability: string;
   featuredCapabilities: string[];
-  coordinates: { x: number; y: number }; // Percentage on UP map
+  coordinates: { x: number; y: number };
   deliveryNotice: string;
+}
+
+export interface PanIndiaNode {
+  id: string;
+  city: string;
+  state: string;
+  zone: 'North' | 'South' | 'West' | 'East' | 'Central';
+  type: 'physical_hub' | 'collaboration_node';
+  coordinates: { x: number; y: number }; // percentage on India map
+  highlight: string;
 }
 
 export interface ConsultationFormState {
@@ -63,7 +62,7 @@ export interface ConsultationFormState {
   email: string;
   phone: string;
   service: string;
-  city: string;
+  businessLocation: string; // "Where is your business located?" across any city/state in India
   projectDescription: string;
   preferredDate: string;
   preferredTime: string;

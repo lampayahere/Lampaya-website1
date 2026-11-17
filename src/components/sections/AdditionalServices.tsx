@@ -11,6 +11,8 @@ interface AdditionalServicesProps {
 }
 
 export const AdditionalServices: React.FC<AdditionalServicesProps> = ({ onSelectService }) => {
+  const [selectedServiceId, setSelectedServiceId] = React.useState<string | null>(null);
+
   const getIcon = (iconName: string) => {
     switch (iconName) {
       case 'Share2': return <Share2 className="w-5 h-5" />;
@@ -44,42 +46,40 @@ export const AdditionalServices: React.FC<AdditionalServicesProps> = ({ onSelect
         </p>
       </div>
 
-      {/* Grid of 10 Interactive Creative Services */}
+      {/* Grid of 10 Interactive Creative Services (Zero pre-selected state) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {ADDITIONAL_SERVICES.map((service, index) => {
-          const isOriginRoot = service.id === 'custom-merchandise';
+          const isSelected = selectedServiceId === service.id;
 
           return (
             <div
               key={service.id}
-              onClick={() => onSelectService(service.title)}
+              onClick={() => {
+                setSelectedServiceId(service.id);
+                onSelectService(service.title);
+              }}
               className={`group relative p-6 rounded-2xl bg-white dark:bg-slate-900 border transition-all duration-300 hover:-translate-y-1.5 cursor-pointer flex flex-col justify-between ${
-                isOriginRoot
-                  ? 'border-orange-500/80 shadow-lg shadow-orange-500/10 ring-1 ring-orange-500/40'
-                  : 'border-slate-200/80 dark:border-slate-800 hover:border-orange-500/40 hover:shadow-xl'
+                isSelected
+                  ? 'border-orange-500 shadow-xl shadow-orange-500/15 ring-1 ring-orange-500/50'
+                  : 'border-slate-200/80 dark:border-slate-800 hover:border-orange-500/50 hover:shadow-xl hover:bg-orange-500/[0.02]'
               }`}
             >
               <div>
                 {/* Top Icon with 3D Float Effect */}
                 <div className="flex items-center justify-between mb-4">
-                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 ${
-                    isOriginRoot
-                      ? 'bg-orange-500 text-white shadow-md shadow-orange-500/30'
-                      : 'bg-orange-500/10 text-orange-600 dark:text-orange-400 group-hover:bg-orange-500 group-hover:text-white'
-                  }`}>
+                  <div
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 ${
+                      isSelected
+                        ? 'bg-orange-500 text-white shadow-md shadow-orange-500/30'
+                        : 'bg-slate-100 dark:bg-slate-800 text-orange-600 dark:text-orange-400 group-hover:bg-orange-500 group-hover:text-white'
+                    }`}
+                  >
                     {getIcon(service.iconName)}
                   </div>
                   <span className="text-[11px] font-mono text-slate-400">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                 </div>
-
-                {/* Origin tag if custom bottles / merchandise */}
-                {isOriginRoot && (
-                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-md mb-2">
-                    Lampaya Origin Root
-                  </span>
-                )}
 
                 <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-orange-500 transition-colors leading-snug">
                   {service.title}

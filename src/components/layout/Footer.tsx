@@ -1,6 +1,7 @@
 import React from 'react';
-import { BRAND_INFO, UP_LOCATIONS } from '../../data/lampayaData';
-import { Sparkles, MapPin, ArrowRight, Heart, Mail, Phone } from 'lucide-react';
+import { SITE_CONFIG } from '../../config/siteConfig';
+import { BrandLogo } from '../common/BrandLogo';
+import { Sparkles, MapPin, ArrowRight, Mail, Phone, Globe, MessageSquare, Instagram, Linkedin, Youtube } from 'lucide-react';
 
 interface FooterProps {
   onOpenBooking: () => void;
@@ -14,30 +15,71 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 pb-16 border-b border-slate-900">
           {/* Col 1: Brand Info & Statement (2 cols) */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="flex items-center gap-2.5 text-2xl font-black tracking-tight text-white font-display">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/20">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <span className="tracking-tighter">LAMPAYA</span>
-            </div>
+            <BrandLogo variant="inline" size="md" showTagline={true} />
 
+            {/* Official Pan-India Brand Statement */}
             <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
-              {BRAND_INFO.interpretation} Helping businesses turn ideas into identities, businesses into brands, and brands into experiences people remember.
+              {SITE_CONFIG.brand.mission}
             </p>
 
-            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs text-slate-400 space-y-1.5">
+            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs text-slate-400 space-y-2">
               <div className="text-orange-400 font-semibold font-mono">
                 LAMPAYA = Light + Path + Maya
               </div>
-              <div className="italic">
-                "{BRAND_INFO.tagline}"
+              <div className="text-white font-semibold">
+                TAGLINE: "{SITE_CONFIG.brand.tagline}"
               </div>
+              <div className="pt-1 text-[11px] text-slate-500 border-t border-slate-800">
+                PHYSICAL PRESENCE: Varanasi | Lucknow | Prayagraj
+                <br />
+                SERVICE REACH: Across India.
+              </div>
+            </div>
+
+            {/* Social Icons Row */}
+            <div className="flex items-center gap-3">
+              <a
+                href={SITE_CONFIG.social.instagram}
+                target="_blank"
+                rel="noreferrer"
+                className="w-10 h-10 rounded-xl bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                aria-label="Instagram"
+              >
+                <Instagram className="w-4 h-4" />
+              </a>
+              <a
+                href={SITE_CONFIG.social.linkedin}
+                target="_blank"
+                rel="noreferrer"
+                className="w-10 h-10 rounded-xl bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                aria-label="LinkedIn"
+              >
+                <Linkedin className="w-4 h-4" />
+              </a>
+              <a
+                href={SITE_CONFIG.social.youtube}
+                target="_blank"
+                rel="noreferrer"
+                className="w-10 h-10 rounded-xl bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                aria-label="YouTube"
+              >
+                <Youtube className="w-4 h-4" />
+              </a>
+              <a
+                href={SITE_CONFIG.social.whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="w-10 h-10 rounded-xl bg-slate-900 hover:bg-emerald-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                aria-label="WhatsApp"
+              >
+                <MessageSquare className="w-4 h-4" />
+              </a>
             </div>
 
             <div>
               <button
                 onClick={onOpenBooking}
-                className="px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-lg shadow-orange-500/20 flex items-center gap-2"
+                className="px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-lg shadow-orange-500/20 flex items-center gap-2 cursor-pointer"
               >
                 <span>BOOK FREE CONSULTATION</span>
                 <ArrowRight className="w-4 h-4" />
@@ -85,10 +127,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
                 <a href="#portfolio" className="hover:text-orange-400 transition-colors">Our Work</a>
               </li>
               <li>
-                <a href="#about" className="hover:text-orange-400 transition-colors">About Us</a>
-              </li>
-              <li>
-                <a href="#presence" className="hover:text-orange-400 transition-colors">Locations &amp; Hubs</a>
+                <a href="#presence" className="hover:text-orange-400 transition-colors">Pan-India Presence</a>
               </li>
               <li>
                 <a href="#booking" className="hover:text-orange-400 transition-colors">Book Consultation</a>
@@ -99,37 +138,50 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
             </ul>
           </div>
 
-          {/* Col 4: Physical Presence & Contact */}
+          {/* Col 4: Physical Presence & Nationwide Reach */}
           <div className="space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-widest text-slate-300">
-              Regional Presence
+              Footprint &amp; Reach
             </h4>
             <div className="space-y-2 text-sm text-slate-400">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-orange-500 shrink-0" />
+              <div className="text-xs font-bold text-orange-400 uppercase tracking-wider">
+                Physical Presence:
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                 <span>Varanasi · Origin Hub</span>
               </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-orange-500 shrink-0" />
+              <div className="flex items-center gap-2 text-xs">
+                <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                 <span>Lucknow · Digital Center</span>
               </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-orange-500 shrink-0" />
+              <div className="flex items-center gap-2 text-xs">
+                <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                 <span>Prayagraj · Activation Hub</span>
               </div>
-              <div className="pt-2 text-xs text-slate-500">
-                Operating Nationwide Across India
+
+              <div className="pt-2 text-xs font-bold text-blue-400 uppercase tracking-wider">
+                Service Reach:
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <Globe className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span>Across India (All 28 States &amp; UTs)</span>
               </div>
             </div>
 
-            <div className="pt-2 space-y-1.5 text-xs text-slate-400">
+            <div className="pt-3 space-y-1.5 text-xs text-slate-400 border-t border-slate-900">
               <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-slate-500" />
-                <span className="font-mono">{BRAND_INFO.contact.email}</span>
+                <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <a
+                  href={`mailto:${SITE_CONFIG.social.email}?subject=Project%20Collaboration%20Inquiry%20for%20Lampaya`}
+                  className="font-mono hover:text-orange-400 transition-colors"
+                >
+                  {SITE_CONFIG.social.email}
+                </a>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-slate-500" />
-                <span className="font-mono">{BRAND_INFO.contact.phone}</span>
+                <span className="font-mono">{SITE_CONFIG.social.displayPhone}</span>
               </div>
             </div>
           </div>
@@ -137,8 +189,11 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
 
         {/* Footer Statement Banner */}
         <div className="py-8 text-center border-b border-slate-900">
-          <p className="text-xl sm:text-2xl font-black text-white font-display tracking-wide uppercase">
-            "{BRAND_INFO.footerStatement}"
+          <p className="text-lg sm:text-2xl font-black text-white font-display tracking-wide uppercase">
+            "{SITE_CONFIG.brand.panIndiaStatement}"
+          </p>
+          <p className="text-xs text-orange-400 font-bold mt-1 tracking-widest uppercase">
+            {SITE_CONFIG.brand.tagline}
           </p>
         </div>
 
@@ -152,7 +207,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
             <span>·</span>
             <span>Terms of Engagement</span>
             <span>·</span>
-            <span>Pan-India Fulfillment</span>
+            <span>Nationwide Fulfillment</span>
           </div>
         </div>
       </div>

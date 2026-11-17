@@ -1,33 +1,37 @@
 import React from 'react';
-import { BRAND_INFO } from '../../data/lampayaData';
+import { SITE_CONFIG, getWhatsAppUrl } from '../../config/siteConfig';
 import { 
-  Mail, MessageSquare, Instagram, Facebook, Linkedin, 
-  Youtube, ArrowUpRight, Phone, Sparkles 
+  Mail, MessageSquare, Instagram, Linkedin, 
+  Youtube, ArrowUpRight, Phone, Sparkles, ArrowRight 
 } from 'lucide-react';
 
-export const ContactSection: React.FC = () => {
+interface ContactSectionProps {
+  onOpenBooking?: () => void;
+}
+
+export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking }) => {
   const contactChannels = [
     {
       name: 'WhatsApp Direct',
-      value: BRAND_INFO.contact.whatsapp,
-      label: 'Instant Messaging & Inquiries',
-      href: `https://wa.me/919876543210?text=${encodeURIComponent("Hello LAMPAYA Team! I would like to enquire about your services.")}`,
+      value: SITE_CONFIG.social.displayPhone,
+      label: 'Instant Messaging & Collaboration',
+      href: SITE_CONFIG.social.whatsappUrl,
       icon: <MessageSquare className="w-6 h-6 text-emerald-500" />,
       accent: 'hover:border-emerald-500/50 hover:bg-emerald-500/5',
     },
     {
-      name: 'Email Inquiries',
-      value: BRAND_INFO.contact.email,
-      label: 'Project Briefs & RFPs',
-      href: `mailto:${BRAND_INFO.contact.email}?subject=Project%20Inquiry%20for%20Lampaya`,
+      name: 'Official Email',
+      value: SITE_CONFIG.social.email,
+      label: 'Project Briefs & Pan-India RFPs',
+      href: `mailto:${SITE_CONFIG.social.email}?subject=Project%20Collaboration%20Inquiry%20for%20Lampaya`,
       icon: <Mail className="w-6 h-6 text-orange-500" />,
       accent: 'hover:border-orange-500/50 hover:bg-orange-500/5',
     },
     {
       name: 'Direct Phone Line',
-      value: BRAND_INFO.contact.phone,
+      value: SITE_CONFIG.social.displayPhone,
       label: 'Direct Consultation Line',
-      href: `tel:${BRAND_INFO.contact.phone}`,
+      href: `tel:+${SITE_CONFIG.social.whatsappNumber}`,
       icon: <Phone className="w-6 h-6 text-blue-500" />,
       accent: 'hover:border-blue-500/50 hover:bg-blue-500/5',
     },
@@ -37,48 +41,74 @@ export const ContactSection: React.FC = () => {
     {
       name: 'Instagram',
       handle: '@lampaya_official',
-      href: BRAND_INFO.contact.instagram,
+      href: SITE_CONFIG.social.instagram,
       icon: <Instagram className="w-6 h-6 text-pink-500" />,
+      desc: 'Visual work, reels & campaigns',
     },
     {
       name: 'LinkedIn',
-      handle: 'Lampaya Creative',
-      href: BRAND_INFO.contact.linkedin,
+      handle: 'Lampaya',
+      href: SITE_CONFIG.social.linkedin,
       icon: <Linkedin className="w-6 h-6 text-blue-500" />,
+      desc: 'Company updates & thought leadership',
     },
     {
       name: 'YouTube',
-      handle: '@lampayaofficial',
-      href: BRAND_INFO.contact.youtube,
+      handle: '@insideindiafiles',
+      href: SITE_CONFIG.social.youtube,
       icon: <Youtube className="w-6 h-6 text-red-500" />,
+      desc: 'Brand films & behind-the-scenes',
     },
     {
-      name: 'Facebook',
-      handle: 'Lampaya Official',
-      href: BRAND_INFO.contact.facebook,
-      icon: <Facebook className="w-6 h-6 text-indigo-500" />,
+      name: 'WhatsApp Business',
+      handle: SITE_CONFIG.social.displayPhone,
+      href: SITE_CONFIG.social.whatsappUrl,
+      icon: <MessageSquare className="w-6 h-6 text-emerald-500" />,
+      desc: 'Direct consultation channel',
     },
   ];
 
+  const handleCollaborate = () => {
+    if (onOpenBooking) {
+      onOpenBooking();
+    } else {
+      window.open(SITE_CONFIG.social.whatsappUrl, '_blank');
+    }
+  };
+
   return (
     <section id="contact" className="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200/80 dark:border-slate-800">
+      {/* Header */}
       <div className="max-w-4xl mx-auto text-center mb-16">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-4">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-4 border border-orange-500/20">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Get in Touch</span>
+          <span>Connect Across India</span>
         </div>
+
         <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white font-display">
-          LET'S MAKE SOMETHING <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">
-            PEOPLE REMEMBER.
+          YOUR VISION HAS NO BOUNDARIES. <br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 via-amber-500 to-orange-500">
+            NEITHER DO WE.
           </span>
         </h2>
-        <p className="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300">
-          Whether you need a full rebrand, high-end 3D web platform, or customized merchandise for your next corporate event—our team is ready.
+
+        <p className="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
+          From a growing startup to an established business, LAMPAYA is ready to collaborate with you, wherever you are in India.
         </p>
+
+        {/* Prominent "LET'S COLLABORATE" Button */}
+        <div className="mt-8 flex items-center justify-center">
+          <button
+            onClick={handleCollaborate}
+            className="px-10 py-4 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-black text-sm uppercase tracking-wider transition-all duration-300 shadow-xl shadow-orange-500/30 flex items-center gap-3 cursor-pointer group"
+          >
+            <span>LET'S COLLABORATE</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </button>
+        </div>
       </div>
 
-      {/* Direct Contact Channels (Cards) */}
+      {/* Direct Contact Channels Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
         {contactChannels.map((channel, idx) => (
           <a
@@ -111,18 +141,18 @@ export const ContactSection: React.FC = () => {
         ))}
       </div>
 
-      {/* Large Interactive Social Media Icons Bar */}
+      {/* Official Social Media Channels Grid */}
       <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl">
         <div className="text-center mb-6">
           <span className="text-xs font-bold uppercase tracking-widest text-slate-400">
-            Official Social Media Handles
+            Official Media Channels
           </span>
           <p className="text-xs text-slate-500 mt-1">
-            Connect across platforms for daily design case studies and event updates.
+            All channels are officially managed and synchronized through our central desk.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {socialLinks.map((social, i) => (
             <a
               key={i}
@@ -137,9 +167,12 @@ export const ContactSection: React.FC = () => {
               <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-orange-500 transition-colors">
                 {social.name}
               </h4>
-              <span className="text-[11px] font-mono text-slate-400 mt-0.5">
+              <span className="text-[11px] font-mono text-orange-600 dark:text-orange-400 font-semibold mt-0.5">
                 {social.handle}
               </span>
+              <p className="text-[11px] text-slate-400 mt-1">
+                {social.desc}
+              </p>
             </a>
           ))}
         </div>

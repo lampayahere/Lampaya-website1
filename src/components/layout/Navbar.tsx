@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Menu, X, Sun, Moon, ArrowRight } from 'lucide-react';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface NavbarProps {
   isDark: boolean;
@@ -30,12 +31,9 @@ export const Navbar: React.FC<NavbarProps> = ({ isDark, onToggleTheme, onOpenBoo
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Strictly compliant 3-zone layout */}
         <div className="flex items-center justify-between gap-8 h-20">
-          {/* Zone 1: Brand Wordmark (Single line, text element) */}
-          <a href="#" className="flex items-center gap-2.5 text-2xl font-black tracking-tight text-slate-900 dark:text-white font-display whitespace-nowrap shrink-0 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center shadow-md shadow-orange-500/25 group-hover:scale-105 transition-transform">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <span className="tracking-tighter">LAMPAYA</span>
+          {/* Zone 1: Brand Wordmark (Single line, with official emblem) */}
+          <a href="#" className="flex items-center whitespace-nowrap shrink-0 group" aria-label="LAMPAYA Home">
+            <BrandLogo variant="inline" size="sm" showTagline={false} />
           </a>
 
           {/* Zone 2: 4-5 Clean single-line nav links */}
@@ -46,11 +44,8 @@ export const Navbar: React.FC<NavbarProps> = ({ isDark, onToggleTheme, onOpenBoo
             <a href="#portfolio" className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0">
               Our Work
             </a>
-            <a href="#about" className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0">
-              About Us
-            </a>
             <a href="#presence" className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0">
-              Locations
+              Pan-India Reach
             </a>
             <a href="#contact" className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0">
               Contact
@@ -93,6 +88,9 @@ export const Navbar: React.FC<NavbarProps> = ({ isDark, onToggleTheme, onOpenBoo
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 px-6 py-6 space-y-4 shadow-xl">
+          <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <BrandLogo variant="inline" size="xs" showTagline={true} />
+          </div>
           <a
             href="#services"
             onClick={() => setMobileMenuOpen(false)}
@@ -108,18 +106,11 @@ export const Navbar: React.FC<NavbarProps> = ({ isDark, onToggleTheme, onOpenBoo
             Our Work
           </a>
           <a
-            href="#about"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-base font-semibold text-slate-800 dark:text-slate-100 py-1"
-          >
-            About Us
-          </a>
-          <a
             href="#presence"
             onClick={() => setMobileMenuOpen(false)}
             className="block text-base font-semibold text-slate-800 dark:text-slate-100 py-1"
           >
-            Locations (Varanasi · Lucknow · Prayagraj)
+            Pan-India Presence &amp; Physical Hubs
           </a>
           <a
             href="#contact"

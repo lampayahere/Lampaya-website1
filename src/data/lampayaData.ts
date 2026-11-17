@@ -1,25 +1,20 @@
-import { ServiceItem, AdditionalService, Project, Founder, CityHub } from '../types';
+import { ServiceItem, AdditionalService, Project, PhysicalHub, PanIndiaNode } from '../types';
+import { SITE_CONFIG } from '../config/siteConfig';
 
 export const BRAND_INFO = {
-  name: 'LAMPAYA',
-  formula: 'Light + Path + Maya (Creative Imagination)',
-  interpretation: 'A creative force that illuminates the path for brands.',
-  tagline: 'Where Brands Find Their Light.',
+  name: SITE_CONFIG.brand.name,
+  formula: SITE_CONFIG.brand.formula,
+  interpretation: SITE_CONFIG.brand.interpretation,
+  tagline: SITE_CONFIG.brand.tagline,
   heroHeadline: 'MAKE YOUR BRAND GO VIRAL.',
   heroSubhead: 'We turn ideas into identities, businesses into brands, and brands into experiences people remember.',
   heroPillQuote: 'Think Different. Build Different. Grow Different.',
   originStory: 'LAMPAYA began with a simple thought: Every product can become an opportunity for a brand to connect with people. What started with customized water bottles grew into a larger vision of helping businesses build their identities through creativity and innovation. We believe that every business has a story. Our job is to help the world notice it.',
-  foundersStatement: 'We don\'t just create things. We create reasons for people to remember brands.',
-  footerStatement: 'BUILT WITH CREATIVITY. REMEMBERED BY PEOPLE.',
-  contact: {
-    email: 'hello@lampaya.com',
-    whatsapp: '+91 98765 43210',
-    phone: '+91 98765 43210',
-    instagram: 'https://instagram.com/lampaya_official',
-    facebook: 'https://facebook.com/lampayaofficial',
-    linkedin: 'https://linkedin.com/company/lampaya',
-    youtube: 'https://youtube.com/@lampayaofficial',
-  }
+  panIndiaHeadline: 'ONE NATION. ENDLESS POSSIBILITIES.',
+  panIndiaSubhead: 'FROM LOCAL ROOTS TO A PAN-INDIA PRESENCE.',
+  panIndiaDescription: 'Great ideas deserve no geographical boundaries. LAMPAYA works with ambitious businesses, emerging startups, established brands and organisations across India. Whether you are building a business in a metropolitan city, growing a startup in a developing town or launching a brand anywhere in the country, our creative capabilities and digital-first approach help us collaborate beyond geographical boundaries. Wherever your vision takes you, we are ready to illuminate the path.',
+  footerStatement: 'LAMPAYA is a Pan-India creative and brand-building partner helping businesses illuminate their identity through technology, creativity and meaningful experiences.',
+  contact: SITE_CONFIG.social,
 };
 
 export const MAIN_SERVICES: ServiceItem[] = [
@@ -89,7 +84,7 @@ export const ADDITIONAL_SERVICES: AdditionalService[] = [
     id: 'social-media',
     title: 'Social Media Management',
     category: 'Digital Reach',
-    description: 'Omnichannel growth, algorithm-engineered posting cadence, and engaged community cultivation.',
+    description: 'Omnichannel growth, algorithm-engineered posting cadence, and engaged community cultivation across India.',
     iconName: 'Share2',
     tags: ['Instagram', 'LinkedIn', 'Community Growth'],
   },
@@ -121,7 +116,7 @@ export const ADDITIONAL_SERVICES: AdditionalService[] = [
     id: 'digital-marketing',
     title: 'Digital Marketing',
     category: 'Performance',
-    description: 'Precision targeting, performance marketing funnels, and ROI-centric advertising campaigns.',
+    description: 'Precision targeting, performance marketing funnels, and ROI-centric advertising campaigns nationwide.',
     iconName: 'TrendingUp',
     tags: ['Meta Ads', 'Google Ads', 'Funnels'],
   },
@@ -153,7 +148,7 @@ export const ADDITIONAL_SERVICES: AdditionalService[] = [
     id: 'custom-merchandise',
     title: 'Customized Promotional Products',
     category: 'Physical Branding',
-    description: 'Our origin root: Bespoke luxury water bottles, custom corporate kits, and tactile merch.',
+    description: 'Our origin root: Bespoke luxury water bottles, custom corporate kits, and tactile merch delivered nationwide.',
     iconName: 'Package',
     tags: ['Custom Bottles', 'Executive Kits', 'Luxury Merch'],
   },
@@ -161,7 +156,7 @@ export const ADDITIONAL_SERVICES: AdditionalService[] = [
     id: 'business-growth',
     title: 'Business Growth Solutions',
     category: 'Scale & Strategy',
-    description: 'End-to-end brand auditing, customer touchpoint optimization, and revenue scaling models.',
+    description: 'End-to-end brand auditing, customer touchpoint optimization, and revenue scaling models for Indian startups and enterprises.',
     iconName: 'Compass',
     tags: ['Consulting', 'Funnel Audit', 'Identity Scale'],
   },
@@ -234,61 +229,70 @@ export const PORTFOLIO_PROJECTS: Project[] = [
   },
 ];
 
-export const FOUNDERS: Founder[] = [
-  {
-    name: 'ALOK CHATURVEDI',
-    role: 'Co-Founder',
-    bio: 'Creative strategist and brand visionary. Alok leads the strategic direction and physical product innovation at Lampaya, turning everyday customer touchpoints into enduring emotional bonds.',
-    quote: 'We don\'t follow ordinary templates. We help brands find the spark that makes them impossible to ignore.',
-    linkedin: 'https://linkedin.com',
-    instagram: 'https://instagram.com',
-    avatarSeed: 'AlokChaturvedi',
-  },
-  {
-    name: 'AKASH',
-    role: 'Co-Founder',
-    bio: 'Technology pioneer and digital experience architect. Akash spearheads digital product development, 3D web craft, and event systems that transform ideas into viral phenomena.',
-    quote: 'Technology without soul is silent. When you combine modern code with artistic storytelling, magic happens.',
-    linkedin: 'https://linkedin.com',
-    instagram: 'https://instagram.com',
-    avatarSeed: 'AkashLampaya',
-  },
-];
-
-export const UP_LOCATIONS: CityHub[] = [
+/**
+ * 3 Physical Operational Hubs in Uttar Pradesh
+ */
+export const PHYSICAL_HUBS: PhysicalHub[] = [
   {
     id: 'varanasi',
     name: 'Varanasi',
     hindiName: 'वाराणसी (काशी)',
-    role: 'Cultural & Creative Origin Hub',
-    description: 'The sacred city of light where Lampaya was born. Our flagship workshop handles bespoke customized merchandise, water bottle personalization, and regional brand activations.',
-    teamAvailability: 'Active On-Ground Team (Available 7 Days/Week)',
+    role: 'Origin & Bespoke Merchandise Hub',
+    description: 'The sacred city of light where Lampaya was born. Our flagship workshop handles customized merchandise, precision water bottle personalization, and regional brand activations.',
+    teamAvailability: 'Active On-Ground Workshop & Creative Squad',
     featuredCapabilities: ['Custom Water Bottle Crafting', 'Brand Identity Studios', 'Cultural Brand Activations', 'Direct Consultations'],
-    coordinates: { x: 78, y: 72 }, // Visual location on UP SVG
-    deliveryNotice: 'Same-day prototype reviews & physical samples available locally.',
+    coordinates: { x: 552, y: 448 },
+    deliveryNotice: 'Physical sample prototypes & dedicated on-ground coordination.',
   },
   {
     id: 'lucknow',
     name: 'Lucknow',
     hindiName: 'लखनऊ',
-    role: 'State Capital & Digital Experience Hub',
-    description: 'Our digital innovation center in Lucknow powers full-stack web platforms, 3D interactive sites, and state-wide corporate event productions.',
-    teamAvailability: 'Dedicated Digital & Production Unit',
-    featuredCapabilities: ['High-Performance Websites', 'Corporate Event Management', 'Media & Video Production', 'Growth Strategy'],
-    coordinates: { x: 50, y: 46 },
-    deliveryNotice: 'Fast 24h physical merchandise fulfillment and in-person creative meetings.',
+    role: 'Digital Experience & Technology Center',
+    description: 'Our state capital innovation center drives full-stack digital platforms, high-speed 3D interactive web builds, and corporate event productions.',
+    teamAvailability: 'Dedicated Digital & Production Engineering Unit',
+    featuredCapabilities: ['3D Web Experiences', 'Corporate Event Management', 'Media & Ad Film Production', 'Enterprise Brand Strategy'],
+    coordinates: { x: 442, y: 382 },
+    deliveryNotice: 'Rapid corporate deployment and in-person creative sessions.',
   },
   {
     id: 'prayagraj',
     name: 'Prayagraj',
     hindiName: 'प्रयागराज',
-    role: 'Confluence of Ideas & Event Production Hub',
-    description: 'Located at the historic Sangam, our Prayagraj team specializes in massive student and public activations, institutional branding, and youth-oriented social campaigns.',
-    teamAvailability: 'Event & Brand Activation Squad',
-    featuredCapabilities: ['College & Youth Festivals', 'Promotional Campaigns', 'Institutional Merchandise', 'Creative Strategy'],
-    coordinates: { x: 65, y: 68 },
-    deliveryNotice: 'Rapid delivery across educational institutions & enterprise hubs.',
+    role: 'Brand Activation & Event Production Hub',
+    description: 'Positioned at the historic Triveni Sangam, our team handles large-scale youth summits, public brand activations, and institutional partnerships.',
+    teamAvailability: 'On-Ground Activation & Event Operations Squad',
+    featuredCapabilities: ['College & Youth Festivals', 'Promotional Campaigns', 'Institutional Merchandise', 'Experiential Marketing'],
+    coordinates: { x: 504, y: 436 },
+    deliveryNotice: 'Full stage, audio-visual, and on-ground deployment.',
   },
+];
+
+/**
+ * Pan-India Collaboration Network
+ * Demonstrates client reach across all major regions of India
+ */
+export const PAN_INDIA_NODES: PanIndiaNode[] = [
+  { id: 'delhi', city: 'Delhi NCR', state: 'National Capital Region', zone: 'North', type: 'collaboration_node', coordinates: { x: 348, y: 325 }, highlight: 'Startups & Corporate Giants' },
+  { id: 'mumbai', city: 'Mumbai', state: 'Maharashtra', zone: 'West', type: 'collaboration_node', coordinates: { x: 220, y: 610 }, highlight: 'Media, Entertainment & Finance' },
+  { id: 'bengaluru', city: 'Bengaluru', state: 'Karnataka', zone: 'South', type: 'collaboration_node', coordinates: { x: 375, y: 785 }, highlight: 'Tech Startups & Product Brands' },
+  { id: 'hyderabad', city: 'Hyderabad', state: 'Telangana', zone: 'South', type: 'collaboration_node', coordinates: { x: 420, y: 640 }, highlight: 'Global Enterprises & Tech Hubs' },
+  { id: 'kolkata', city: 'Kolkata', state: 'West Bengal', zone: 'East', type: 'collaboration_node', coordinates: { x: 668, y: 510 }, highlight: 'Heritage & Creative Commerce' },
+  { id: 'ahmedabad', city: 'Ahmedabad', state: 'Gujarat', zone: 'West', type: 'collaboration_node', coordinates: { x: 195, y: 495 }, highlight: 'D2C Brands & Manufacturing' },
+  { id: 'pune', city: 'Pune', state: 'Maharashtra', zone: 'West', type: 'collaboration_node', coordinates: { x: 258, y: 642 }, highlight: 'Education & Innovation Startups' },
+  { id: 'jaipur', city: 'Jaipur', state: 'Rajasthan', zone: 'North', type: 'collaboration_node', coordinates: { x: 290, y: 385 }, highlight: 'Hospitality & Luxury Retail' },
+  { id: 'chennai', city: 'Chennai', state: 'Tamil Nadu', zone: 'South', type: 'collaboration_node', coordinates: { x: 452, y: 810 }, highlight: 'Automotive & SaaS Ventures' },
+  { id: 'chandigarh', city: 'Chandigarh', state: 'Punjab/Haryana', zone: 'North', type: 'collaboration_node', coordinates: { x: 328, y: 238 }, highlight: 'Lifestyle & Agri-tech Brands' },
+  { id: 'indore', city: 'Indore', state: 'Madhya Pradesh', zone: 'Central', type: 'collaboration_node', coordinates: { x: 330, y: 520 }, highlight: 'Commercial Hub of Central India' },
+  { id: 'kochi', city: 'Kochi', state: 'Kerala', zone: 'South', type: 'collaboration_node', coordinates: { x: 336, y: 885 }, highlight: 'Maritime & Emerging Tech Startups' },
+];
+
+export const PAN_INDIA_HIGHLIGHTS = [
+  'PAN-INDIA BRAND COLLABORATIONS',
+  'NATIONWIDE DIGITAL SERVICES',
+  'REMOTE CREATIVE CONSULTATIONS',
+  'ON-GROUND EVENT EXECUTION',
+  'CROSS-CITY BRAND ACTIVATIONS',
 ];
 
 export const SOCIAL_WALL_ITEMS = [
@@ -300,6 +304,7 @@ export const SOCIAL_WALL_ITEMS = [
     likes: '1.4k',
     tag: '#LampayaCraft',
     image: '/src/assets/images/portfolio_custom_bottles_1793943132277.jpg',
+    url: SITE_CONFIG.social.instagram,
   },
   {
     id: 'post-2',
@@ -309,6 +314,7 @@ export const SOCIAL_WALL_ITEMS = [
     likes: '890',
     tag: '#DigitalExperience',
     image: '/src/assets/images/portfolio_digital_experience_1793943133227.jpg',
+    url: SITE_CONFIG.social.linkedin,
   },
   {
     id: 'post-3',
@@ -318,14 +324,16 @@ export const SOCIAL_WALL_ITEMS = [
     likes: '2.1k',
     tag: '#EventManagement',
     image: '/src/assets/images/portfolio_event_stage_1793943133417.jpg',
+    url: SITE_CONFIG.social.instagram,
   },
   {
     id: 'post-4',
     platform: 'YouTube',
-    title: 'Unboxing Executive Identity Suites',
-    caption: 'Inside the design language of embossed luxury packaging and tactical stationery created for modern founders.',
+    title: 'Inside India: The Creative Vanguard',
+    caption: 'Inside the design language of embossed luxury packaging and tactical stationery created for modern brands across India.',
     likes: '3.6k',
     tag: '#BrandIdentity',
     image: '/src/assets/images/lampaya_brand_merch_1793943133399.jpg',
+    url: SITE_CONFIG.social.youtube,
   },
 ];
