@@ -24,7 +24,7 @@ Official interactive web application for **LAMPAYA**, a Pan-India creative and b
 - **IST Consultation Booking Engine & Modal (`ConsultationBooking`, `ConsultationModal`)**
   - Strict `Asia/Kolkata` (IST) future-only date picker and full 24-hour (`00:00`–`23:45`, 15-minute intervals) scheduling slots with service/city prefill, booking confirmation status, and direct mailto/WhatsApp workflows.
 - **Theme & Surface Craft**
-  - Adaptive Light (`#FBFBFC`) and Dark (`#0A0C10`) themes with an architectural seamless background print (`.bg-brand-print`) and micro-grain overlay, custom fluid desktop cursor, and persistent floating WhatsApp launcher.
+  - Adaptive Light (`#FBFBFC`) and Dark (`#0A0C10`) themes featuring a `280px × 280px` seamless architectural background print (`.bg-brand-print` showcasing laptop, custom branded bottle, web browser code, and winding brand-journey + beacon star motifs), tactile `.bg-subtle-grain` overlay, custom fluid desktop cursor, and persistent floating WhatsApp launcher.
 
 ---
 
