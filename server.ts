@@ -173,6 +173,7 @@ interface VerifiedTokenPayload {
   iat?: number;
   email?: string;
   email_verified?: boolean;
+  admin?: boolean;
 }
 
 async function verifyFirebaseAdminToken(req: Request, res: Response, next: NextFunction) {
@@ -234,7 +235,9 @@ async function verifyFirebaseAdminToken(req: Request, res: Response, next: NextF
     }
 
     const tokenEmail = String(payload.email || '').trim().toLowerCase();
-    if (payload.email_verified !== true || tokenEmail !== ADMIN_EMAIL) {
+    const hasAdminClaim = payload.admin === true;
+    const isVerifiedAdminEmail = payload.email_verified === true && tokenEmail === ADMIN_EMAIL;
+    if (!hasAdminClaim && !isVerifiedAdminEmail) {
       res.status(403).json({ error: 'Admin authorization required.' });
       return;
     }
@@ -251,7 +254,7 @@ async function verifyFirebaseAdminToken(req: Request, res: Response, next: NextF
 async function createServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', true);
+  app.set('trust proxy', 1);
 
   // Baseline Security Headers (iframe-friendly for AI Studio preview, popup-friendly for Firebase Auth)
   app.use((_req, res, next) => {
@@ -279,6 +282,7 @@ async function createServer() {
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
+      ...(IS_PROD ? ['upgrade-insecure-requests'] : []),
     ].join('; ');
     res.setHeader('Content-Security-Policy', csp);
     next();
@@ -516,6 +520,11 @@ async function createServer() {
       adminAlertRecorded: true,
       message: result.message,
     });
+  });
+
+  // Return JSON 404 for unknown API paths so they never fall through to the SPA HTML shell
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   if (IS_PROD) {

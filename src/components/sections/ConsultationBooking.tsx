@@ -355,7 +355,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
   const handleWhatsAppRedirect = () => {
     if (!submissionSuccess) return;
     const msg = `Hello LAMPAYA! I submitted a consultation request (Ref: ${submissionSuccess.bookingId}) for "${submissionSuccess.brandName || submissionSuccess.fullName}" at ${submissionSuccess.businessLocation}. Interested in ${submissionSuccess.service}. Preferred slot: ${submissionSuccess.preferredDate} at ${submissionSuccess.preferredTime} IST (pending confirmation).`;
-    window.open(getWhatsAppUrl(msg), '_blank');
+    window.open(getWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
   };
 
   const emailSubject = submissionSuccess
@@ -374,25 +374,25 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
       : null;
 
   return (
-    <section id="booking" className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      <div className="relative rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 lg:p-10 shadow-xl overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-orange-500/15 via-amber-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
+    <section id="booking" className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div className="relative rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-7 shadow-lg overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-orange-500/15 via-amber-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
 
         {/* Section Heading */}
-        <div className="max-w-3xl mb-7">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-3 border border-orange-500/20">
-            <Sparkles className="w-3.5 h-3.5" />
+        <div className="max-w-3xl mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-[11px] font-semibold uppercase tracking-wider mb-2.5 border border-orange-500/20">
+            <Sparkles className="w-3 h-3" />
             <span>Pan-India Brand Consultation</span>
           </div>
 
-          <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
+          <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white font-display">
             YOUR NEXT BIG IDEA <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">
               COULD START HERE.
             </span>
           </h2>
 
-          <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
             Wherever you are in India, let's turn your vision into something remarkable.
           </p>
         </div>
@@ -718,7 +718,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
                     <a
                       href={previewMapHref}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-semibold text-orange-600 dark:text-orange-400 hover:underline"
                     >
                       <span>Open in Google Maps</span>

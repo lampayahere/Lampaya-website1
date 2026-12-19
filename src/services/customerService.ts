@@ -2,6 +2,7 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
@@ -62,7 +63,7 @@ export function formatFirebaseAuthError(error: unknown): string {
     case 'auth/invalid-email':
       return 'Please enter a valid email address.';
     case 'auth/weak-password':
-      return 'Password must be at least 6 characters long.';
+      return 'Password must be at least 8 characters and include both a letter and a number.';
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
@@ -106,6 +107,12 @@ export async function registerCustomerAccount(
     await updateProfile(credential.user, { displayName: fullName });
   } catch {
     // Non-fatal if displayName update is skipped
+  }
+
+  try {
+    await sendEmailVerification(credential.user);
+  } catch {
+    // Non-fatal when email verification delivery is unavailable
   }
 
   const profilePath = `customers/${uid}`;

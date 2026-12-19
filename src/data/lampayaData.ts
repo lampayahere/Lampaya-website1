@@ -241,7 +241,7 @@ export const PHYSICAL_HUBS: PhysicalHub[] = [
     description: 'The sacred city of light where Lampaya was born. Our flagship workshop handles customized merchandise, precision water bottle personalization, and regional brand activations.',
     teamAvailability: 'Active On-Ground Workshop & Creative Squad',
     featuredCapabilities: ['Custom Water Bottle Crafting', 'Brand Identity Studios', 'Cultural Brand Activations', 'Direct Consultations'],
-    coordinates: { x: 552, y: 448 },
+    coordinates: { x: 504.4, y: 423.0 },
     deliveryNotice: 'Physical sample prototypes & dedicated on-ground coordination.',
   },
   {
@@ -252,7 +252,7 @@ export const PHYSICAL_HUBS: PhysicalHub[] = [
     description: 'Our state capital innovation center drives full-stack digital platforms, high-speed 3D interactive web builds, and corporate event productions.',
     teamAvailability: 'Dedicated Digital & Production Engineering Unit',
     featuredCapabilities: ['3D Web Experiences', 'Corporate Event Management', 'Media & Ad Film Production', 'Enterprise Brand Strategy'],
-    coordinates: { x: 442, y: 382 },
+    coordinates: { x: 448.9, y: 376.4 },
     deliveryNotice: 'Rapid corporate deployment and in-person creative sessions.',
   },
   {
@@ -263,7 +263,7 @@ export const PHYSICAL_HUBS: PhysicalHub[] = [
     description: 'Positioned at the historic Triveni Sangam, our team handles large-scale youth summits, public brand activations, and institutional partnerships.',
     teamAvailability: 'On-Ground Activation & Event Operations Squad',
     featuredCapabilities: ['College & Youth Festivals', 'Promotional Campaigns', 'Institutional Merchandise', 'Experiential Marketing'],
-    coordinates: { x: 504, y: 436 },
+    coordinates: { x: 473.5, y: 419.4 },
     deliveryNotice: 'Full stage, audio-visual, and on-ground deployment.',
   },
 ];
@@ -273,18 +273,18 @@ export const PHYSICAL_HUBS: PhysicalHub[] = [
  * Demonstrates client reach across all major regions of India
  */
 export const PAN_INDIA_NODES: PanIndiaNode[] = [
-  { id: 'delhi', city: 'Delhi NCR', state: 'National Capital Region', zone: 'North', type: 'collaboration_node', coordinates: { x: 348, y: 325 }, highlight: 'Startups & Corporate Giants' },
-  { id: 'mumbai', city: 'Mumbai', state: 'Maharashtra', zone: 'West', type: 'collaboration_node', coordinates: { x: 220, y: 610 }, highlight: 'Media, Entertainment & Finance' },
-  { id: 'bengaluru', city: 'Bengaluru', state: 'Karnataka', zone: 'South', type: 'collaboration_node', coordinates: { x: 375, y: 785 }, highlight: 'Tech Startups & Product Brands' },
-  { id: 'hyderabad', city: 'Hyderabad', state: 'Telangana', zone: 'South', type: 'collaboration_node', coordinates: { x: 420, y: 640 }, highlight: 'Global Enterprises & Tech Hubs' },
-  { id: 'kolkata', city: 'Kolkata', state: 'West Bengal', zone: 'East', type: 'collaboration_node', coordinates: { x: 668, y: 510 }, highlight: 'Heritage & Creative Commerce' },
-  { id: 'ahmedabad', city: 'Ahmedabad', state: 'Gujarat', zone: 'West', type: 'collaboration_node', coordinates: { x: 195, y: 495 }, highlight: 'D2C Brands & Manufacturing' },
-  { id: 'pune', city: 'Pune', state: 'Maharashtra', zone: 'West', type: 'collaboration_node', coordinates: { x: 258, y: 642 }, highlight: 'Education & Innovation Startups' },
-  { id: 'jaipur', city: 'Jaipur', state: 'Rajasthan', zone: 'North', type: 'collaboration_node', coordinates: { x: 290, y: 385 }, highlight: 'Hospitality & Luxury Retail' },
-  { id: 'chennai', city: 'Chennai', state: 'Tamil Nadu', zone: 'South', type: 'collaboration_node', coordinates: { x: 452, y: 810 }, highlight: 'Automotive & SaaS Ventures' },
-  { id: 'chandigarh', city: 'Chandigarh', state: 'Punjab/Haryana', zone: 'North', type: 'collaboration_node', coordinates: { x: 328, y: 238 }, highlight: 'Lifestyle & Agri-tech Brands' },
-  { id: 'indore', city: 'Indore', state: 'Madhya Pradesh', zone: 'Central', type: 'collaboration_node', coordinates: { x: 330, y: 520 }, highlight: 'Commercial Hub of Central India' },
-  { id: 'kochi', city: 'Kochi', state: 'Kerala', zone: 'South', type: 'collaboration_node', coordinates: { x: 336, y: 885 }, highlight: 'Maritime & Emerging Tech Startups' },
+  { id: 'delhi', city: 'Delhi NCR', state: 'National Capital Region', zone: 'North', type: 'collaboration_node', coordinates: { x: 346.5, y: 321.7 }, highlight: 'Startups & Corporate Giants' },
+  { id: 'mumbai', city: 'Mumbai', state: 'Maharashtra', zone: 'West', type: 'collaboration_node', coordinates: { x: 227.9, y: 607.8 }, highlight: 'Media, Entertainment & Finance' },
+  { id: 'bengaluru', city: 'Bengaluru', state: 'Karnataka', zone: 'South', type: 'collaboration_node', coordinates: { x: 357.1, y: 781.8 }, highlight: 'Tech Startups & Product Brands' },
+  { id: 'hyderabad', city: 'Hyderabad', state: 'Telangana', zone: 'South', type: 'collaboration_node', coordinates: { x: 381.5, y: 656.5 }, highlight: 'Global Enterprises & Tech Hubs' },
+  { id: 'kolkata', city: 'Kolkata', state: 'West Bengal', zone: 'East', type: 'collaboration_node', coordinates: { x: 652.0, y: 505.3 }, highlight: 'Heritage & Creative Commerce' },
+  { id: 'ahmedabad', city: 'Ahmedabad', state: 'Gujarat', zone: 'West', type: 'collaboration_node', coordinates: { x: 219.5, y: 491.9 }, highlight: 'D2C Brands & Manufacturing' },
+  { id: 'pune', city: 'Pune', state: 'Maharashtra', zone: 'West', type: 'collaboration_node', coordinates: { x: 254.7, y: 623.8 }, highlight: 'Education & Innovation Startups' },
+  { id: 'jaipur', city: 'Jaipur', state: 'Rajasthan', zone: 'North', type: 'collaboration_node', coordinates: { x: 307.6, y: 374.4 }, highlight: 'Hospitality & Luxury Retail' },
+  { id: 'chennai', city: 'Chennai', state: 'Tamil Nadu', zone: 'South', type: 'collaboration_node', coordinates: { x: 430.4, y: 778.7 }, highlight: 'Automotive & SaaS Ventures' },
+  { id: 'chandigarh', city: 'Chandigarh', state: 'Punjab/Haryana', zone: 'North', type: 'collaboration_node', coordinates: { x: 334.7, y: 254.9 }, highlight: 'Lifestyle & Agri-tech Brands' },
+  { id: 'indore', city: 'Indore', state: 'Madhya Pradesh', zone: 'Central', type: 'collaboration_node', coordinates: { x: 309.5, y: 500.9 }, highlight: 'Commercial Hub of Central India' },
+  { id: 'kochi', city: 'Kochi', state: 'Kerala', zone: 'South', type: 'collaboration_node', coordinates: { x: 320.7, y: 866.8 }, highlight: 'Maritime & Emerging Tech Startups' },
 ];
 
 export const PAN_INDIA_HIGHLIGHTS = [

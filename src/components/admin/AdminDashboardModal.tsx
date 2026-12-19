@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { signInWithPopup, signOut } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import {
   AlertCircle,
@@ -10,9 +18,12 @@ import {
   Download,
   Droplets,
   ExternalLink,
+  Eye,
+  EyeOff,
   History,
   Image as ImageIcon,
   Lock,
+  Mail,
   LogOut,
   MapPin,
   Package,
@@ -31,6 +42,7 @@ import {
   ORDER_STATUS_FLOW,
   useFirebaseAuth,
 } from '../../firebase';
+import { formatFirebaseAuthError } from '../../services/customerService';
 import {
   fetchConsultationsForAdmin,
   updateConsultationStatusAsAdmin,
@@ -79,6 +91,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
   const [adminError, setAdminError] = useState<string | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
 
+  // Admin sign-in form state
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [sendingVerification, setSendingVerification] = useState(false);
+  const [refreshingAuth, setRefreshingAuth] = useState(false);
+
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
   const [customerSearch, setCustomerSearch] = useState('');
@@ -97,7 +118,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
 
   const isAuthorizedAdmin = isBootstrappedAdmin || isDocAdmin;
 
-  // Verify /admins/{uid} only when signed-in user isn't the bootstrapped admin email
+  // Verify admin custom claim or /admins/{uid} when signed-in user isn't the bootstrapped admin email
   useEffect(() => {
     if (!authReady || !user) {
       setIsDocAdmin(false);
@@ -110,15 +131,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
 
     let cancelled = false;
     setCheckingRole(true);
-    getDoc(doc(db, 'admins', user.uid))
-      .then((snap) => {
+    Promise.all([
+      user.getIdTokenResult().then((res) => res.claims.admin === true).catch(() => false),
+      getDoc(doc(db, 'admins', user.uid)).then((snap) => snap.exists()).catch(() => false),
+    ])
+      .then(([hasClaim, hasDoc]) => {
         if (!cancelled) {
-          setIsDocAdmin(snap.exists());
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setIsDocAdmin(false);
+          setIsDocAdmin(hasClaim || hasDoc);
         }
       })
       .finally(() => {
@@ -172,12 +191,108 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
     }
   }, [isOpen, isAuthorizedAdmin, loadAdminRecords]);
 
+  const isUnverifiedAdminEmail = Boolean(
+    user?.email &&
+      !user.emailVerified &&
+      user.email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
+  );
+
+  const handleEmailSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminError(null);
+    setAuthNotice(null);
+    const cleanEmail = loginEmail.trim().toLowerCase();
+    if (!cleanEmail || !loginPassword) {
+      setAdminError('Please enter your administrator email address and password.');
+      return;
+    }
+
+    setSigningIn(true);
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      await signInWithEmailAndPassword(auth, cleanEmail, loginPassword);
+      setLoginPassword('');
+    } catch (err) {
+      setAdminError(formatFirebaseAuthError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleAdminPasswordReset = async () => {
+    setAdminError(null);
+    setAuthNotice(null);
+    const cleanEmail = loginEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setAdminError('Enter your administrator email address first to receive a password reset link.');
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      setAuthNotice(`Password reset link sent to ${cleanEmail}. Check your inbox and spam folder.`);
+    } catch (err) {
+      setAdminError(formatFirebaseAuthError(err));
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setAdminError(null);
+    setAuthNotice(null);
+    setSigningIn(true);
     try {
+      await setPersistence(auth, browserLocalPersistence);
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.');
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-blocked') {
+        setAdminError('Sign-in popup was blocked by the browser. Please allow popups for this site or sign in with Email & Password above.');
+      } else if (code === 'auth/popup-closed-by-user') {
+        setAdminError('Google Sign-In window was closed before completing.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAdminError('This domain is not yet authorized in Firebase Console (Authentication → Settings → Authorized domains).');
+      } else {
+        setAdminError(formatFirebaseAuthError(err));
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSendAdminVerification = async () => {
+    if (!user) return;
+    setAdminError(null);
+    setAuthNotice(null);
+    setSendingVerification(true);
+    try {
+      await sendEmailVerification(user);
+      setAuthNotice(`Verification email sent to ${user.email}. Click the link in your inbox, then press "I've Verified — Refresh".`);
+    } catch (err) {
+      setAdminError(formatFirebaseAuthError(err));
+    } finally {
+      setSendingVerification(false);
+    }
+  };
+
+  const handleRefreshVerification = async () => {
+    if (!user) return;
+    setAdminError(null);
+    setAuthNotice(null);
+    setRefreshingAuth(true);
+    try {
+      await user.reload();
+      const tokenRes = await user.getIdTokenResult(true);
+      const emailMatches =
+        user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+      if ((tokenRes.claims.email_verified === true && emailMatches) || tokenRes.claims.admin === true) {
+        setIsDocAdmin(true);
+      } else {
+        setAdminError('Email is still unverified. Please click the verification link sent to your inbox and try again.');
+      }
+    } catch (err) {
+      setAdminError(formatFirebaseAuthError(err));
+    } finally {
+      setRefreshingAuth(false);
     }
   };
 
@@ -188,6 +303,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
     setBookings([]);
     setSelectedCustomer(null);
     setLoadedLogos({});
+    setAdminError(null);
+    setAuthNotice(null);
   };
 
   const handleInspectLogo = async (orderId: string) => {
@@ -370,25 +487,152 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
               Verifying authentication session...
             </div>
           ) : !user ? (
-            <div className="max-w-md mx-auto py-12 text-center space-y-5">
-              <div className="w-14 h-14 rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center mx-auto">
-                <Lock className="w-7 h-7" />
+            <div className="max-w-md mx-auto py-8 space-y-5">
+              <div className="text-center space-y-2">
+                <div className="w-14 h-14 rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center mx-auto">
+                  <Lock className="w-7 h-7" />
+                </div>
+                <h3 className="text-xl font-black font-display text-slate-900 dark:text-white">
+                  Administrator Sign-In
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  Sign in with your authorized LAMPAYA administrator account using Email &amp; Password or Google.
+                </p>
               </div>
-              <h3 className="text-xl font-black font-display text-slate-900 dark:text-white">
-                Administrator Sign-In Required
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                Sign in with an authorized LAMPAYA administrator Google account to access customer orders, logos, and bookings.
-              </p>
+
               {adminError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 text-rose-500 text-xs">{adminError}</div>
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs text-left">
+                  {adminError}
+                </div>
               )}
+
+              {authNotice && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs text-left">
+                  {authNotice}
+                </div>
+              )}
+
+              <form onSubmit={handleEmailSignIn} className="space-y-3 text-left">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Admin Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="admin@example.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAdminPasswordReset}
+                      className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Enter admin password"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-orange-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={signingIn}
+                  className="w-full py-3 px-6 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-60 text-white font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  {signingIn ? 'Signing In...' : 'Sign In with Email'}
+                </button>
+              </form>
+
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+                <span className="shrink-0 mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  or
+                </span>
+                <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+              </div>
+
               <button
                 type="button"
+                disabled={signingIn}
                 onClick={handleGoogleSignIn}
-                className="w-full py-3.5 px-6 rounded-xl bg-slate-900 hover:bg-orange-500 text-white font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                className="w-full py-3 px-6 rounded-xl bg-slate-900 dark:bg-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 disabled:opacity-60 text-white font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
               >
-                Sign In with Google
+                Continue with Google (Choose Account)
+              </button>
+            </div>
+          ) : isUnverifiedAdminEmail && !isAuthorizedAdmin ? (
+            <div className="max-w-md mx-auto py-10 text-center space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
+                <Mail className="w-7 h-7" />
+              </div>
+              <h3 className="text-xl font-black font-display text-slate-900 dark:text-white">
+                Verify Admin Email Required
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                Signed in as <strong className="text-slate-800 dark:text-slate-200">{user.email}</strong>. For security, this email address must be verified before opening the Admin Dashboard.
+              </p>
+              {adminError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs">
+                  {adminError}
+                </div>
+              )}
+              {authNotice && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs">
+                  {authNotice}
+                </div>
+              )}
+              <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
+                <button
+                  type="button"
+                  disabled={sendingVerification}
+                  onClick={handleSendAdminVerification}
+                  className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  {sendingVerification ? 'Sending...' : 'Send Verification Link'}
+                </button>
+                <button
+                  type="button"
+                  disabled={refreshingAuth}
+                  onClick={handleRefreshVerification}
+                  className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  {refreshingAuth ? 'Checking...' : "I've Verified — Refresh"}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white underline cursor-pointer"
+              >
+                Sign out and switch account
               </button>
             </div>
           ) : !isAuthorizedAdmin ? (
@@ -400,7 +644,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                 Access Restricted
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                Signed in as <strong className="text-slate-800 dark:text-slate-200">{user.email}</strong>. Only authorized LAMPAYA admin accounts (such as <span className="font-mono">{BOOTSTRAPPED_ADMIN_EMAIL}</span>) can manage orders and bookings.
+                Signed in as <strong className="text-slate-800 dark:text-slate-200">{user.email}</strong>. This account does not have administrator permissions to manage orders, customers, and bookings.
               </p>
               <button
                 type="button"
@@ -621,7 +865,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                                           {loadingLogoId === order.orderId ? 'Loading Logo...' : 'View Uploaded Logo'}
                                         </span>
                                       </button>
-                                    ) : (
+                                    ) : /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(
+                                        logoAsset.dataUrl
+                                      ) ? (
                                       <div className="flex items-center gap-3 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                                         <img
                                           src={logoAsset.dataUrl}
@@ -637,6 +883,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                                           <span>Download</span>
                                         </a>
                                       </div>
+                                    ) : (
+                                      <span className="text-[11px] font-semibold text-rose-500">
+                                        Unsupported logo file format
+                                      </span>
                                     )}
                                   </div>
                                 )}
@@ -861,7 +1111,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
                               <a
                                 href={mapsUrl}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400 font-bold hover:underline pt-1"
                               >
                                 <span>Open Location in Google Maps</span>

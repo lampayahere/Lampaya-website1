@@ -7,7 +7,7 @@ export const FloatingWhatsApp: React.FC = () => {
   const [quickMsg, setQuickMsg] = useState(SITE_CONFIG.social.whatsappDefaultMessage);
 
   const handleSend = () => {
-    window.open(getWhatsAppUrl(quickMsg), '_blank');
+    window.open(getWhatsAppUrl(quickMsg), '_blank', 'noopener,noreferrer');
     setIsOpen(false);
   };
 

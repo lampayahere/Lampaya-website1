@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/sections/Hero';
@@ -61,6 +61,7 @@ export default function App() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [prefilledService, setPrefilledService] = useState('');
   const [prefilledCity, setPrefilledCity] = useState('');
+  const navEmblemRef = useRef<HTMLDivElement | null>(null);
 
   const { user, authReady } = useFirebaseAuth();
   const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
@@ -191,6 +192,7 @@ export default function App() {
             currentRoute={currentRoute}
             user={user}
             customerProfile={customerProfile}
+            navEmblemRef={navEmblemRef}
             onNavigate={handleNavigate}
             onToggleTheme={handleToggleTheme}
             onOpenBooking={() => handleOpenBooking()}
@@ -201,9 +203,10 @@ export default function App() {
           <main>
             {currentRoute === '/' && (
               <>
-                {/* 1. 360° Interactive 3D Logo followed by Main Hero & ORDER NOW CTA */}
+                {/* 1. Main Hero & Scroll-Responsive 3D Logo */}
                 <Hero
                   isDark={isDark}
+                  navEmblemRef={navEmblemRef}
                   onOpenBooking={() => handleOpenBooking()}
                   onOrderNow={() => handleNavigate('/explore')}
                 />
@@ -304,6 +307,7 @@ export default function App() {
 
           {/* Premium Dark Contrasting Footer */}
           <Footer
+            user={user}
             onNavigate={handleNavigate}
             onOpenBooking={() => handleOpenBooking()}
             onOpenAdmin={() => setIsAdminModalOpen(true)}

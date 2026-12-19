@@ -1,23 +1,25 @@
 import React from 'react';
+import type { User } from 'firebase/auth';
 import { SITE_CONFIG } from '../../config/siteConfig';
 import { BrandLogo } from '../common/BrandLogo';
-import { Sparkles, MapPin, ArrowRight, Mail, Phone, Globe, MessageSquare, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { MapPin, ArrowRight, Mail, Phone, Globe, MessageSquare, Instagram, Linkedin, Youtube, LogIn, UserPlus, ShieldCheck, LayoutDashboard } from 'lucide-react';
 import { AppRoute } from '../pages/ExploreServicesPage';
 
 interface FooterProps {
+  user?: User | null;
   onNavigate: (path: AppRoute, hashId?: string) => void;
   onOpenBooking: () => void;
   onOpenAdmin: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking, onOpenAdmin }) => {
+export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking, onOpenAdmin }) => {
   return (
-    <footer className="bg-slate-950 text-white border-t border-slate-900 pt-12 pb-8">
+    <footer className="bg-slate-950 text-white border-t border-slate-900 pt-10 pb-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-900">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 pb-8 border-b border-slate-900 items-start">
           {/* Col 1: Brand Info & Statement (2 cols) */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-5">
             <BrandLogo variant="inline" size="md" showTagline={true} />
 
             {/* Official Pan-India Brand Statement */}
@@ -44,8 +46,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking, onOpe
               <a
                 href={SITE_CONFIG.social.instagram}
                 target="_blank"
-                rel="noreferrer"
-                className="w-10 h-10 rounded-xl bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-lg bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
                 aria-label="Instagram"
               >
                 <Instagram className="w-4 h-4" />
@@ -53,8 +55,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking, onOpe
               <a
                 href={SITE_CONFIG.social.linkedin}
                 target="_blank"
-                rel="noreferrer"
-                className="w-10 h-10 rounded-xl bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-lg bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
                 aria-label="LinkedIn"
               >
                 <Linkedin className="w-4 h-4" />
@@ -62,8 +64,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking, onOpe
               <a
                 href={SITE_CONFIG.social.youtube}
                 target="_blank"
-                rel="noreferrer"
-                className="w-10 h-10 rounded-xl bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-lg bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
                 aria-label="YouTube"
               >
                 <Youtube className="w-4 h-4" />
@@ -71,8 +73,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking, onOpe
               <a
                 href={SITE_CONFIG.social.whatsappUrl}
                 target="_blank"
-                rel="noreferrer"
-                className="w-10 h-10 rounded-xl bg-slate-900 hover:bg-emerald-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-lg bg-slate-900 hover:bg-emerald-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
                 aria-label="WhatsApp"
               >
                 <MessageSquare className="w-4 h-4" />
@@ -90,111 +92,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking, onOpe
             </div>
           </div>
 
-          {/* Col 2: Services Directory */}
-          <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-300">
-              Core Capabilities
-            </h4>
-            <ul className="space-y-2.5 text-sm text-slate-400">
-              <li>
-                <button type="button" onClick={() => onNavigate('/customised-bottles')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Customised Water Bottles
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Branding &amp; Marketing
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Website Development
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Event Management
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Business Consultation
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/', 'services')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Three Pillars Showcase
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Col 3: Navigation */}
-          <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-300">
-              Navigation
-            </h4>
-            <ul className="space-y-2.5 text-sm text-slate-400">
-              <li>
-                <button type="button" onClick={() => onNavigate('/')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Home
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Order Now — Explore What We Do
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/customised-bottles')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Custom Water Bottles Portal
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/', 'portfolio')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Our Work
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/', 'conversations')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  LAMPAYA Conversations
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/', 'presence')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Pan-India Presence
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/', 'booking')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Book Consultation
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/', 'contact')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Contact Us
-                </button>
-              </li>
-              <li className="pt-2 border-t border-slate-900">
-                <button type="button" onClick={() => onNavigate('/login')} className="text-orange-400 hover:text-orange-300 font-semibold transition-colors cursor-pointer text-left">
-                  Customer Login
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/register')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  Create Business Account
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/dashboard')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
-                  My Customer Dashboard
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Col 4: Physical Presence & Nationwide Reach */}
-          <div className="space-y-4">
+          {/* Col 2: Physical Presence & Nationwide Reach */}
+          <div className="space-y-4 lg:justify-self-end">
             <h4 className="text-xs font-bold uppercase tracking-widest text-slate-300">
               Footprint &amp; Reach
             </h4>
@@ -243,17 +142,74 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking, onOpe
         </div>
 
         {/* Footer Statement Banner */}
-        <div className="py-6 text-center border-b border-slate-900">
-          <p className="text-lg sm:text-xl font-black text-white font-display tracking-wide uppercase">
+        <div className="py-5 text-center border-b border-slate-900">
+          <p className="text-base sm:text-lg font-black text-white font-display tracking-wide uppercase">
             "{SITE_CONFIG.brand.panIndiaStatement}"
           </p>
-          <p className="text-xs text-orange-400 font-bold mt-1 tracking-widest uppercase">
+          <p className="text-[11px] text-orange-400 font-bold mt-1 tracking-widest uppercase">
             {SITE_CONFIG.brand.tagline}
           </p>
         </div>
 
+        {/* Bold, High-Visibility Bottom Sign-In CTA Bar */}
+        <div className="my-5 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-orange-950/50 border border-orange-500/35 px-5 py-4 sm:px-6 sm:py-5 shadow-lg shadow-orange-500/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h4 className="text-base sm:text-lg font-black tracking-tight text-white font-display">
+              {user ? 'Welcome Back to LAMPAYA.' : 'Access Your LAMPAYA Account.'}
+            </h4>
+            <p className="text-xs text-slate-300">
+              {user
+                ? 'Track custom bottle orders, manage deliveries, and view your brand requests in one place.'
+                : 'Sign in to place customised bottle orders, track live dispatch updates, and manage your brand profile.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {user ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('/dashboard')}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 hover:from-orange-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-500/30 transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>MY DASHBOARD</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/login')}
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 hover:from-orange-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-500/30 transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>SIGN IN</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/register')}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>CREATE ACCOUNT</span>
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="px-3.5 py-2.5 rounded-xl bg-slate-950/70 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-orange-400 font-bold text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Admin Portal</span>
+            </button>
+          </div>
+        </div>
+
         {/* Copyright & Legal Row */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="pt-4 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
           <p>
             © {new Date().getFullYear()} LAMPAYA. All rights reserved.
           </p>

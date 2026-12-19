@@ -10,6 +10,7 @@ interface NavbarProps {
   currentRoute: AppRoute;
   user: User | null;
   customerProfile: CustomerProfile | null;
+  navEmblemRef?: React.RefObject<HTMLDivElement | null>;
   onNavigate: (path: AppRoute, hashId?: string) => void;
   onToggleTheme: () => void;
   onOpenBooking: () => void;
@@ -21,6 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentRoute,
   user,
   customerProfile,
+  navEmblemRef,
   onNavigate,
   onToggleTheme,
   onOpenBooking,
@@ -36,6 +38,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (currentRoute !== '/' && navEmblemRef?.current) {
+      navEmblemRef.current.style.opacity = '1';
+    }
+  }, [currentRoute, navEmblemRef]);
 
   const handleLinkClick = (path: AppRoute, hashId?: string) => {
     setMobileMenuOpen(false);
@@ -70,6 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               variant="inline"
               size="sm"
               showTagline={false}
+              emblemRef={navEmblemRef}
             />
           </button>
 

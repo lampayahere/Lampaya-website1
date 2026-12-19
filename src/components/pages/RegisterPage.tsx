@@ -61,8 +61,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       return 'Please enter a valid email address.';
     }
-    if (form.password.length < 6) {
-      return 'Password must be at least 6 characters long.';
+    if (
+      form.password.length < 8 ||
+      !/[A-Za-z]/.test(form.password) ||
+      !/[0-9]/.test(form.password)
+    ) {
+      return 'Password must be at least 8 characters and include both a letter and a number.';
     }
     if (form.password !== confirmPassword) {
       return 'Password and Confirm Password do not match.';
@@ -211,12 +215,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Password * (min 6 characters)</label>
+                  <label className={labelClass}>Password * (min 8 chars, letter &amp; number)</label>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
-                      minLength={6}
+                      minLength={8}
                       autoComplete="new-password"
                       value={form.password}
                       onChange={(e) => updateField('password', e.target.value)}
@@ -239,7 +243,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
                       required
-                      minLength={6}
+                      minLength={8}
                       autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}

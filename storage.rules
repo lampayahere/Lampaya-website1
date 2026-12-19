@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Reference Firebase Storage rules for LAMPAYA.
+// Note: Current bottle order logos are stored as validated raster data URLs
+// inside Firestore `/orderLogos/{orderId}`. Deploy this file via Firebase CLI
+// or Console if/when migrating logo uploads to Cloud Storage.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        (request.auth.token.email == 'lampaya.admin@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidLogoUpload() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType in ['image/png', 'image/jpeg', 'image/webp'];
+    }
+
+    // Customer-scoped bottle logo uploads
+    match /order-logos/{uid}/{orderId}/{fileName} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow write: if isSignedIn()
+        && request.auth.uid == uid
+        && orderId.matches('^[A-Z0-9\\-]{6,32}$')
+        && fileName.matches('^[a-zA-Z0-9._\\-]{1,120}$')
+        && isValidLogoUpload();
+      allow delete: if isAdmin();
+    }
+
+    // Default deny for everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

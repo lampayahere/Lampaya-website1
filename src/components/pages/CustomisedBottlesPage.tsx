@@ -603,7 +603,7 @@ export const CustomisedBottlesPage: React.FC<CustomisedBottlesPageProps> = ({
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => window.open(getWhatsAppUrl(whatsappOrderMsg), '_blank')}
+            onClick={() => window.open(getWhatsAppUrl(whatsappOrderMsg), '_blank', 'noopener,noreferrer')}
             className="py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer"
           >
             <MessageSquare className="w-4 h-4" />
