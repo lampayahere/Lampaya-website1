@@ -1,11 +1,26 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { ConsultationFormState, ConsultationSubmission } from '../../types';
-import { SITE_CONFIG, getWhatsAppUrl } from '../../config/siteConfig';
 import {
-  Calendar, Clock, CheckCircle2, MessageSquare,
-  MapPin, Sparkles, AlertCircle, ArrowRight, ShieldCheck, Mail
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Crosshair,
+  ExternalLink,
+  Mail,
+  MapPin,
+  MessageSquare,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
+import { getWhatsAppUrl, SITE_CONFIG } from '../../config/siteConfig';
+import {
+  reverseGeocodeCoordinates,
+  submitConsultationBooking,
+} from '../../services/bookingService';
+import { ConsultationFormState, ConsultationSubmission } from '../../types';
 
 interface ConsultationBookingProps {
   prefilledService?: string;
@@ -24,9 +39,6 @@ const SERVICE_OPTIONS = [
 
 const IST_TIMEZONE = 'Asia/Kolkata';
 
-/**
- * Generates all 96 15-minute slots in strict 24-hour HH:MM format: 00:00 to 23:45
- */
 const ALL_24H_SLOTS: string[] = Array.from({ length: 24 * 4 }, (_, idx) => {
   const totalMinutes = idx * 15;
   const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
@@ -34,10 +46,11 @@ const ALL_24H_SLOTS: string[] = Array.from({ length: 24 * 4 }, (_, idx) => {
   return `${hh}:${mm}`;
 });
 
-/**
- * Returns live IST date (YYYY-MM-DD) and current minutes since midnight (0..1439)
- */
-function getCurrentISTInfo(): { dateStr: string; minutesSinceMidnight: number; clockLabel: string } {
+function getCurrentISTInfo(): {
+  dateStr: string;
+  minutesSinceMidnight: number;
+  clockLabel: string;
+} {
   const now = new Date();
   const dateStr = new Intl.DateTimeFormat('en-CA', {
     timeZone: IST_TIMEZONE,
@@ -53,8 +66,8 @@ function getCurrentISTInfo(): { dateStr: string; minutesSinceMidnight: number; c
     hourCycle: 'h23',
   }).formatToParts(now);
 
-  const hhStr = timeParts.find(p => p.type === 'hour')?.value ?? '00';
-  const mmStr = timeParts.find(p => p.type === 'minute')?.value ?? '00';
+  const hhStr = timeParts.find((p) => p.type === 'hour')?.value ?? '00';
+  const mmStr = timeParts.find((p) => p.type === 'minute')?.value ?? '00';
   const hours = Number(hhStr);
   const minutes = Number(mmStr);
 
@@ -83,7 +96,6 @@ function isSlotInFutureIST(
   const slotMinutes = parseSlotMinutes(slot);
   if (slotMinutes === null) return false;
   if (selectedDate > currentIST.dateStr) return true;
-  // Strictly greater than current IST minute on today's date
   return slotMinutes > currentIST.minutesSinceMidnight;
 }
 
@@ -100,21 +112,31 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
     phone: '',
     service: prefilledService || '',
     businessLocation: prefilledCity || '',
+    placeName: '',
+    city: prefilledCity || '',
+    state: '',
+    pinCode: '',
+    latitude: 0,
+    longitude: 0,
+    hasCoordinates: false,
+    locationSource: 'manual',
     projectDescription: '',
     preferredDate: '',
     preferredTime: '',
   });
 
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
+  const [isReviewStep, setIsReviewStep] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submissionSuccess, setSubmissionSuccess] = useState<ConsultationSubmission | null>(null);
 
-  // Keep live IST clock synced every 20 seconds
   useEffect(() => {
     const syncClock = () => {
       const fresh = getCurrentISTInfo();
       setCurrentIST(fresh);
-      setFormData(prev => {
+      setFormData((prev) => {
         if (
           prev.preferredDate &&
           prev.preferredTime &&
@@ -132,13 +154,17 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
 
   useEffect(() => {
     if (prefilledService) {
-      setFormData(prev => ({ ...prev, service: prefilledService }));
+      setFormData((prev) => ({ ...prev, service: prefilledService }));
     }
   }, [prefilledService]);
 
   useEffect(() => {
     if (prefilledCity) {
-      setFormData(prev => ({ ...prev, businessLocation: prefilledCity }));
+      setFormData((prev) => ({
+        ...prev,
+        businessLocation: prefilledCity,
+        city: prefilledCity,
+      }));
     }
   }, [prefilledCity]);
 
@@ -147,7 +173,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
     setCurrentIST(freshIST);
     setErrorMessage(null);
 
-    setFormData(prev => {
+    setFormData((prev) => {
       const keepTime =
         prev.preferredTime && isSlotInFutureIST(nextDate, prev.preferredTime, freshIST)
           ? prev.preferredTime
@@ -161,7 +187,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
   };
 
   const slotStatuses = useMemo(() => {
-    return ALL_24H_SLOTS.map(slot => ({
+    return ALL_24H_SLOTS.map((slot) => ({
       slot,
       isEnabled: formData.preferredDate
         ? isSlotInFutureIST(formData.preferredDate, slot, currentIST)
@@ -169,16 +195,85 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
     }));
   }, [formData.preferredDate, currentIST]);
 
-  const validateForm = (freshIST: { dateStr: string; minutesSinceMidnight: number; clockLabel: string }) => {
-    if (!formData.fullName.trim()) return 'Please provide your full name.';
-    if (!formData.email.trim() || !formData.email.includes('@')) {
+  const handleUseCurrentLocation = () => {
+    setLocationNotice(null);
+    setErrorMessage(null);
+
+    if (!('geolocation' in navigator)) {
+      setLocationNotice('Location access is unavailable in this browser. Please enter your business address manually.');
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = Number(position.coords.latitude.toFixed(6));
+        const lng = Number(position.coords.longitude.toFixed(6));
+
+        setFormData((prev) => ({
+          ...prev,
+          latitude: lat,
+          longitude: lng,
+          hasCoordinates: true,
+          locationSource: 'geolocation',
+        }));
+
+        try {
+          const geo = await reverseGeocodeCoordinates(lat, lng);
+          setFormData((prev) => ({
+            ...prev,
+            businessLocation: geo.formattedAddress || `${lat}, ${lng}`,
+            placeName: geo.placeName || prev.placeName,
+            city: geo.city || prev.city,
+            state: geo.state || prev.state,
+            pinCode: geo.pinCode || prev.pinCode,
+            latitude: lat,
+            longitude: lng,
+            hasCoordinates: true,
+            locationSource: 'geolocation',
+          }));
+          setLocationNotice('Current location coordinates and address captured. You can refine any field below.');
+        } catch {
+          setFormData((prev) => ({
+            ...prev,
+            businessLocation: prev.businessLocation.trim() || `GPS Coordinates (${lat}, ${lng})`,
+            latitude: lat,
+            longitude: lng,
+            hasCoordinates: true,
+            locationSource: 'geolocation',
+          }));
+          setLocationNotice('GPS coordinates captured. Please enter or refine your street address, city, and state.');
+        } finally {
+          setIsLocating(false);
+        }
+      },
+      (geoErr) => {
+        setIsLocating(false);
+        if (geoErr.code === geoErr.PERMISSION_DENIED) {
+          setLocationNotice('Location permission was denied. Please type your restaurant, venue, or city manually.');
+        } else {
+          setLocationNotice('Could not determine your current location. Please enter your address manually.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
+
+  const validateForm = (freshIST: {
+    dateStr: string;
+    minutesSinceMidnight: number;
+    clockLabel: string;
+  }) => {
+    if (formData.fullName.trim().length < 2) return 'Please provide your full name.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       return 'Please provide a valid business or personal email address.';
     }
-    if (!formData.phone.trim() || formData.phone.length < 8) {
+    const cleanPhone = formData.phone.trim();
+    if (!/^[0-9+\-\s()]{8,20}$/.test(cleanPhone) || cleanPhone.replace(/\D/g, '').length < 8) {
       return 'Please provide a valid phone or WhatsApp number.';
     }
-    if (!formData.businessLocation.trim()) {
-      return 'Please indicate where your business or project is located (any Indian city or state).';
+    if (formData.businessLocation.trim().length < 2) {
+      return 'Please indicate where your business or venue is located.';
     }
     if (!formData.service.trim()) {
       return 'Please select the service you are interested in.';
@@ -195,13 +290,13 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
     if (!isSlotInFutureIST(formData.preferredDate, formData.preferredTime, freshIST)) {
       return `Selected time (${formData.preferredTime} IST) has already passed. Current IST time is ${freshIST.clockLabel}. Please choose a future time slot.`;
     }
-    if (!formData.projectDescription.trim() || formData.projectDescription.length < 10) {
+    if (formData.projectDescription.trim().length < 10) {
       return 'Please write a brief description of your project (at least 10 characters).';
     }
     return null;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleReviewBooking = (e: React.FormEvent) => {
     e.preventDefault();
     const freshIST = getCurrentISTInfo();
     setCurrentIST(freshIST);
@@ -213,26 +308,28 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
     }
 
     setErrorMessage(null);
+    setIsReviewStep(true);
+  };
+
+  const handleConfirmSubmit = async () => {
+    if (isSubmitting) return;
+    const freshIST = getCurrentISTInfo();
+    setCurrentIST(freshIST);
+
+    const error = validateForm(freshIST);
+    if (error) {
+      setErrorMessage(error);
+      setIsReviewStep(false);
+      return;
+    }
+
+    setErrorMessage(null);
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      const submissionId = `LAM-${Date.now().toString().slice(-6)}`;
-      const newSubmission: ConsultationSubmission = {
-        ...formData,
-        id: submissionId,
-        submittedAt: new Date().toISOString(),
-        status: 'pending',
-      };
-
-      try {
-        const existing = JSON.parse(localStorage.getItem('lampaya_consultations') || '[]');
-        localStorage.setItem('lampaya_consultations', JSON.stringify([newSubmission, ...existing]));
-      } catch (err) {
-        console.error('Error saving consultation:', err);
-      }
-
-      setIsSubmitting(false);
-      setSubmissionSuccess(newSubmission);
+    try {
+      const saved = await submitConsultationBooking(formData);
+      setSubmissionSuccess(saved);
+      setIsReviewStep(false);
 
       try {
         confetti({
@@ -244,68 +341,81 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
       } catch {
         // Fallback when confetti canvas unavailable
       }
-    }, 500);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? 'Could not save booking to database. Please verify your details and try again.'
+          : 'Booking submission failed. Please retry.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleWhatsAppRedirect = () => {
     if (!submissionSuccess) return;
-    const msg = `Hello LAMPAYA! I submitted a consultation request (Ref: ${submissionSuccess.id}) for "${submissionSuccess.brandName || submissionSuccess.fullName}" from ${submissionSuccess.businessLocation}. Interested in ${submissionSuccess.service}. Preferred slot: ${submissionSuccess.preferredDate} at ${submissionSuccess.preferredTime} IST (pending confirmation).`;
+    const msg = `Hello LAMPAYA! I submitted a consultation request (Ref: ${submissionSuccess.bookingId}) for "${submissionSuccess.brandName || submissionSuccess.fullName}" at ${submissionSuccess.businessLocation}. Interested in ${submissionSuccess.service}. Preferred slot: ${submissionSuccess.preferredDate} at ${submissionSuccess.preferredTime} IST (pending confirmation).`;
     window.open(getWhatsAppUrl(msg), '_blank');
   };
 
   const emailSubject = submissionSuccess
-    ? encodeURIComponent(`Consultation Request #${submissionSuccess.id} - ${submissionSuccess.service}`)
+    ? encodeURIComponent(`Consultation Request #${submissionSuccess.bookingId} - ${submissionSuccess.service}`)
     : '';
   const emailBody = submissionSuccess
     ? encodeURIComponent(
-        `Hello LAMPAYA Team,\n\nI submitted a consultation request on your website.\n\nReference: ${submissionSuccess.id}\nName: ${submissionSuccess.fullName}\nBrand: ${submissionSuccess.brandName || 'N/A'}\nLocation: ${submissionSuccess.businessLocation}\nService: ${submissionSuccess.service}\nPreferred Slot (Pending Confirmation): ${submissionSuccess.preferredDate} at ${submissionSuccess.preferredTime} IST\n\nProject Brief:\n${submissionSuccess.projectDescription}`
+        `Hello LAMPAYA Team,\n\nI submitted a consultation request on your website.\n\nReference: ${submissionSuccess.bookingId}\nName: ${submissionSuccess.fullName}\nBrand: ${submissionSuccess.brandName || 'N/A'}\nLocation: ${submissionSuccess.businessLocation}\nService: ${submissionSuccess.service}\nPreferred Slot (Pending Confirmation): ${submissionSuccess.preferredDate} at ${submissionSuccess.preferredTime} IST\n\nProject Brief:\n${submissionSuccess.projectDescription}`
       )
     : '';
 
+  const previewMapHref = formData.hasCoordinates
+    ? `https://www.google.com/maps/search/?api=1&query=${formData.latitude},${formData.longitude}`
+    : formData.businessLocation.trim()
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formData.businessLocation.trim())}`
+      : null;
+
   return (
-    <section id="booking" className="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      <div className="relative rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-8 sm:p-12 lg:p-16 shadow-2xl overflow-hidden">
-        {/* Glow ambient background element */}
+    <section id="booking" className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div className="relative rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 lg:p-10 shadow-xl overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-orange-500/15 via-amber-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
 
         {/* Section Heading */}
-        <div className="max-w-3xl mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-4 border border-orange-500/20">
+        <div className="max-w-3xl mb-7">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-3 border border-orange-500/20">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Pan-India Brand Consultation</span>
           </div>
 
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white font-display">
+          <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
             YOUR NEXT BIG IDEA <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">
               COULD START HERE.
             </span>
           </h2>
 
-          <p className="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300">
+          <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-300">
             Wherever you are in India, let's turn your vision into something remarkable.
           </p>
         </div>
 
-        {/* Success State — Explicitly Pending Confirmation */}
+        {/* Success State — Confirmed in Firestore */}
         {submissionSuccess ? (
           <div className="p-8 sm:p-10 rounded-2xl bg-amber-500/5 border border-amber-500/30 max-w-2xl animate-in zoom-in-95 duration-300">
             <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-4">
               <CheckCircle2 className="w-8 h-8 shrink-0" />
               <div>
                 <h3 className="text-xl font-bold font-display text-slate-900 dark:text-white">
-                  Consultation Request Received — Pending Confirmation
+                  Consultation Request Confirmed & Saved
                 </h3>
                 <p className="text-xs font-mono text-slate-500">
-                  Reference: #{submissionSuccess.id} · Status: Pending Team Confirmation
+                  Reference: #{submissionSuccess.bookingId} · Status: Pending Team Confirmation
                 </p>
               </div>
             </div>
 
             <p className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed mb-6">
               Thank you, <span className="font-bold">{submissionSuccess.fullName}</span>. Your preferred consultation slot for{' '}
-              <span className="font-semibold text-orange-600">{submissionSuccess.service}</span> in{' '}
-              <span className="font-semibold">{submissionSuccess.businessLocation}</span> has been submitted as a requested preference. Our team will review availability and confirm your slot shortly.
+              <span className="font-semibold text-orange-600">{submissionSuccess.service}</span> at{' '}
+              <span className="font-semibold">{submissionSuccess.businessLocation}</span> has been saved to our database.
             </p>
 
             <div className="p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2 text-xs mb-6">
@@ -316,9 +426,19 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
                 </span>
               </div>
               <div className="flex justify-between gap-4">
-                <span className="text-slate-500">Business Location:</span>
-                <span className="font-semibold text-orange-600 text-right">{submissionSuccess.businessLocation}</span>
+                <span className="text-slate-500">Confirmed Location:</span>
+                <span className="font-semibold text-orange-600 text-right">
+                  {submissionSuccess.businessLocation}
+                </span>
               </div>
+              {submissionSuccess.hasCoordinates && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-slate-500">Coordinates:</span>
+                  <span className="font-mono text-slate-700 dark:text-slate-300 text-right">
+                    {submissionSuccess.latitude}, {submissionSuccess.longitude}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between gap-4">
                 <span className="text-slate-500">Contact Email:</span>
                 <span className="font-mono text-slate-900 dark:text-white text-right">{submissionSuccess.email}</span>
@@ -351,16 +471,38 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
 
               <button
                 type="button"
-                onClick={() => setSubmissionSuccess(null)}
+                onClick={() => {
+                  setSubmissionSuccess(null);
+                  setIsReviewStep(false);
+                }}
                 className="py-3.5 px-5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors cursor-pointer"
               >
                 Submit Another Request
               </button>
             </div>
           </div>
-        ) : (
-          /* Booking Form */
-          <form onSubmit={handleSubmit} className="max-w-3xl space-y-6" noValidate>
+        ) : isReviewStep ? (
+          /* Pre-submit Summary Review */
+          <div className="max-w-3xl space-y-6 animate-in fade-in duration-200">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+                  Booking Review
+                </span>
+                <h3 className="text-2xl font-black font-display text-slate-900 dark:text-white">
+                  Confirm Location & Consultation Schedule
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsReviewStep(false)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Edit Details</span>
+              </button>
+            </div>
+
             {errorMessage && (
               <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-rose-600 dark:text-rose-400 text-xs font-semibold">
                 <AlertCircle className="w-4 h-4 shrink-0" />
@@ -368,96 +510,233 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {/* Full Name */}
+            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4 text-xs sm:text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <span className="text-slate-400 text-xs block">Name / Brand</span>
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {formData.fullName}
+                    {formData.brandName ? ` (${formData.brandName})` : ''}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-xs block">Service</span>
+                  <span className="font-bold text-orange-600 dark:text-orange-400">{formData.service}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-xs block">Contact Email & Phone</span>
+                  <span className="font-mono text-slate-900 dark:text-white">
+                    {formData.email} · {formData.phone}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-xs block">Preferred IST Slot</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {formData.preferredDate} at {formData.preferredTime} IST
+                  </span>
+                </div>
+                <div className="sm:col-span-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <span className="text-slate-400 text-xs block">Confirmed Business Location</span>
+                  <span className="font-semibold text-slate-900 dark:text-white block">
+                    {formData.businessLocation}
+                  </span>
+                  {(formData.city || formData.state || formData.pinCode) && (
+                    <span className="text-xs text-slate-500 block mt-0.5">
+                      {[formData.city, formData.state, formData.pinCode].filter(Boolean).join(', ')}
+                    </span>
+                  )}
+                  {formData.hasCoordinates && (
+                    <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 block mt-1">
+                      GPS Pin: {formData.latitude}, {formData.longitude}
+                    </span>
+                  )}
+                </div>
+                <div className="sm:col-span-2">
+                  <span className="text-slate-400 text-xs block">Project Brief</span>
+                  <p className="text-slate-700 dark:text-slate-200 mt-1">{formData.projectDescription}</p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleConfirmSubmit}
+              className="w-full sm:w-auto px-10 py-4 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-orange-500/30 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <span>{isSubmitting ? 'Saving Booking to Database...' : 'CONFIRM & BOOK MY CONSULTATION'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          /* Booking Form */
+          <form onSubmit={handleReviewBooking} className="max-w-3xl space-y-5" noValidate>
+            {errorMessage && (
+              <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-rose-600 dark:text-rose-400 text-xs font-semibold">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                   Full Name <span className="text-orange-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   value={formData.fullName}
-                  onChange={e => setFormData({ ...formData, fullName: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                   placeholder="Enter your full name"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
-              {/* Business / Brand Name */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                   Business / Brand Name
                 </label>
                 <input
                   type="text"
+                  maxLength={120}
                   value={formData.brandName}
-                  onChange={e => setFormData({ ...formData, brandName: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, brandName: e.target.value })}
                   placeholder="Enter your business or brand name"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
-              {/* Email Address */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                   Email Address <span className="text-orange-500">*</span>
                 </label>
                 <input
                   type="email"
                   required
+                  maxLength={120}
                   value={formData.email}
-                  onChange={e => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="name@company.com"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
-              {/* Phone / WhatsApp */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                   Phone / WhatsApp Number <span className="text-orange-500">*</span>
                 </label>
                 <input
                   type="tel"
                   required
+                  maxLength={20}
                   value={formData.phone}
-                  onChange={e => setFormData({ ...formData, phone: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="+91 9XXXXXXXXX"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
-              {/* Business Location */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                  Where is your business located? <span className="text-orange-500">*</span>
-                </label>
+              {/* Upgraded Business Location Picker */}
+              <div className="sm:col-span-2 p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    Where is your business located? <span className="text-orange-500">*</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={handleUseCurrentLocation}
+                    disabled={isLocating}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-orange-500 dark:bg-white dark:text-slate-900 dark:hover:bg-orange-500 dark:hover:text-white text-white text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Crosshair className="w-3.5 h-3.5" />
+                    <span>{isLocating ? 'Locating...' : 'USE MY CURRENT LOCATION'}</span>
+                  </button>
+                </div>
+
                 <div className="relative">
                   <input
                     type="text"
                     required
+                    maxLength={250}
                     value={formData.businessLocation}
-                    onChange={e => setFormData({ ...formData, businessLocation: e.target.value })}
-                    placeholder="e.g. Mumbai, Bengaluru, Delhi NCR, Varanasi, Pune..."
-                    className="w-full px-4 py-3 pl-10 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        businessLocation: e.target.value,
+                        locationSource: formData.hasCoordinates ? formData.locationSource : 'manual',
+                      })
+                    }
+                    placeholder="Enter restaurant, hotel, café, office, venue, or street address..."
+                    className="w-full px-4 py-3 pl-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                   <MapPin className="w-4 h-4 text-orange-500 absolute left-3.5 top-3.5 pointer-events-none" />
                 </div>
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  Any Indian city, town, or state welcome
-                </span>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    placeholder="City (e.g. Varanasi)"
+                    className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={formData.state}
+                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                    placeholder="State (e.g. Uttar Pradesh)"
+                    className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={formData.pinCode}
+                    onChange={(e) => setFormData({ ...formData, pinCode: e.target.value.slice(0, 10) })}
+                    placeholder="PIN Code"
+                    className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+
+                {locationNotice && (
+                  <p className="text-[11px] text-orange-600 dark:text-orange-400 font-medium">
+                    {locationNotice}
+                  </p>
+                )}
+
+                {previewMapHref && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
+                    <span>
+                      {formData.hasCoordinates
+                        ? `Captured Coordinates: ${formData.latitude}, ${formData.longitude}`
+                        : 'Address ready to verify'}
+                    </span>
+                    <a
+                      href={previewMapHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-orange-600 dark:text-orange-400 hover:underline"
+                    >
+                      <span>Open in Google Maps</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                )}
               </div>
 
               {/* Select Interested Service (Zero default selection) */}
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                   Select Interested Service <span className="text-orange-500">*</span>
                 </label>
                 <select
                   required
                   value={formData.service}
-                  onChange={e => setFormData({ ...formData, service: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, service: e.target.value })}
                   className={`w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 ${
                     formData.service ? 'text-slate-900 dark:text-white' : 'text-slate-400'
                   }`}
@@ -465,7 +744,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
                   <option value="" disabled>
                     Select an interested service...
                   </option>
-                  {SERVICE_OPTIONS.map(opt => (
+                  {SERVICE_OPTIONS.map((opt) => (
                     <option key={opt} value={opt} className="text-slate-900 dark:text-white">
                       {opt}
                     </option>
@@ -492,7 +771,6 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-                {/* Date Picker (Future-only, no max year cap) */}
                 <div className="md:col-span-5">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                     Preferred Date <span className="text-orange-500">*</span>
@@ -502,7 +780,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
                     required
                     min={currentIST.dateStr}
                     value={formData.preferredDate}
-                    onChange={e => handleDateChange(e.target.value)}
+                    onChange={(e) => handleDateChange(e.target.value)}
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                   <span className="text-[11px] text-slate-400 mt-1.5 block">
@@ -510,7 +788,6 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
                   </span>
                 </div>
 
-                {/* 24-Hour Slot Selection (00:00 to 23:45 in 15-min intervals, zero default) */}
                 <div className="md:col-span-7">
                   <div className="flex items-center justify-between mb-2">
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
@@ -547,18 +824,18 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
                               setCurrentIST(freshIST);
                               if (!isSlotInFutureIST(formData.preferredDate, slot, freshIST)) {
                                 setErrorMessage(`Time slot ${slot} IST has just passed. Please select a later time.`);
-                                setFormData(prev => ({ ...prev, preferredTime: '' }));
+                                setFormData((prev) => ({ ...prev, preferredTime: '' }));
                                 return;
                               }
                               setErrorMessage(null);
-                              setFormData(prev => ({ ...prev, preferredTime: slot }));
+                              setFormData((prev) => ({ ...prev, preferredTime: slot }));
                             }}
                             className={`py-1.5 px-1 rounded-lg font-mono text-xs font-semibold transition-all duration-150 border ${
                               !isEnabled
                                 ? 'bg-slate-100/80 dark:bg-slate-800/40 text-slate-300 dark:text-slate-600 border-transparent cursor-not-allowed line-through'
                                 : isSelected
-                                ? 'bg-orange-500 text-white border-orange-500 shadow-sm cursor-pointer'
-                                : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-500/5 cursor-pointer'
+                                  ? 'bg-orange-500 text-white border-orange-500 shadow-sm cursor-pointer'
+                                  : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-500/5 cursor-pointer'
                             }`}
                           >
                             {slot}
@@ -582,8 +859,9 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
               <textarea
                 required
                 rows={4}
+                maxLength={1500}
                 value={formData.projectDescription}
-                onChange={e => setFormData({ ...formData, projectDescription: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, projectDescription: e.target.value })}
                 placeholder="Tell us what you want to achieve, your timeline, or any specific ideas you have in mind..."
                 className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
               />
@@ -593,22 +871,15 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full sm:w-auto px-10 py-4 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-xl shadow-orange-500/30 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto px-7 py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 cursor-pointer"
               >
-                {isSubmitting ? (
-                  <span>Submitting Your Request...</span>
-                ) : (
-                  <>
-                    <span>BOOK MY FREE CONSULTATION</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
+                <span>REVIEW BOOKING & LOCATION</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
 
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                <span>Preferred slots are reviewed and confirmed by our team · 100% Free</span>
+                <span>Saved securely to LAMPAYA database · 100% Free</span>
               </div>
             </div>
           </form>

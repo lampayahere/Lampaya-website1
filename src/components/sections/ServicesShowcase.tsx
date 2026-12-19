@@ -11,36 +11,36 @@ export const ServicesShowcase: React.FC<ServicesShowcaseProps> = ({ onOpenBookin
   const [activeModalService, setActiveModalService] = useState<ServiceItem | null>(null);
 
   return (
-    <section id="services" className="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <section id="services" className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       {/* Section Header */}
-      <div className="text-center max-w-3xl mx-auto mb-20">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-4">
+      <div className="text-center max-w-3xl mx-auto mb-10">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-3">
           <Sparkles className="w-3.5 h-3.5" />
           <span>Core Capabilities</span>
         </div>
-        <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white font-display">
+        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white font-display">
           THREE PILLARS OF <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">EXCELLENCE.</span>
         </h2>
-        <p className="mt-4 text-lg text-slate-600 dark:text-slate-300">
+        <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
           We don't simply sell services. We help businesses create an identity, build recognition, and connect deeply with people.
         </p>
       </div>
 
-      {/* 3 Enormous Interactive 3D Service Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {/* 3 Compact Interactive 3D Service Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {MAIN_SERVICES.map((service, index) => {
           return (
             <div
               key={service.id}
-              className="group relative flex flex-col justify-between rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-8 shadow-xl hover:shadow-2xl hover:border-orange-500/50 transition-all duration-300 hover:-translate-y-2 overflow-hidden"
+              className="group relative flex flex-col justify-between rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-lg hover:shadow-2xl hover:border-orange-500/50 transition-all duration-300 hover:-translate-y-1.5 overflow-hidden"
             >
               {/* Subtle top corner gradient glow */}
-              <div className={`absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl ${service.gradient} blur-2xl rounded-bl-full pointer-events-none group-hover:scale-125 transition-transform duration-500`} />
+              <div className={`absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl ${service.gradient} blur-2xl rounded-bl-full pointer-events-none group-hover:scale-125 transition-transform duration-500`} />
 
               <div>
                 {/* Number & Tagline */}
-                <div className="flex items-center justify-between pb-6 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-4xl font-black text-slate-200 dark:text-slate-800 group-hover:text-orange-500 transition-colors font-display">
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-3xl font-black text-slate-200 dark:text-slate-800 group-hover:text-orange-500 transition-colors font-display">
                     {service.number}
                   </span>
                   <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 px-3 py-1 rounded-full bg-orange-500/10">
@@ -49,7 +49,7 @@ export const ServicesShowcase: React.FC<ServicesShowcaseProps> = ({ onOpenBookin
                 </div>
 
                 {/* 3D Visual Simulation Stage for each Card */}
-                <div className="my-6 relative h-48 rounded-2xl bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-800/80 dark:to-slate-900/80 border border-slate-200/60 dark:border-slate-800 p-4 flex items-center justify-center overflow-hidden">
+                <div className="my-4 relative h-36 rounded-2xl bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-800/80 dark:to-slate-900/80 border border-slate-200/60 dark:border-slate-800 p-3 flex items-center justify-center overflow-hidden">
                   {index === 0 && (
                     /* Card 01 3D Website Mockup */
                     <div className="relative w-full max-w-[240px] aspect-[16/10] bg-white dark:bg-slate-900 rounded-lg shadow-lg border border-slate-300 dark:border-slate-700 p-2 transform group-hover:rotate-x-6 group-hover:-rotate-y-6 group-hover:scale-105 transition-transform duration-500">
@@ -132,11 +132,11 @@ export const ServicesShowcase: React.FC<ServicesShowcaseProps> = ({ onOpenBookin
                 </p>
 
                 {/* Sub-services List */}
-                <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">
+                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">
                     Capabilities Included:
                   </div>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {service.features.map((item, fIdx) => (
                       <li key={fIdx} className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                         <CheckCircle className="w-3.5 h-3.5 text-orange-500 shrink-0" />
@@ -148,10 +148,10 @@ export const ServicesShowcase: React.FC<ServicesShowcaseProps> = ({ onOpenBookin
               </div>
 
               {/* Action Button */}
-              <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
+              <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button
                   onClick={() => setActiveModalService(service)}
-                  className="w-full py-3.5 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-orange-500 dark:hover:bg-orange-500 dark:hover:text-white font-bold text-xs uppercase tracking-wider transition-colors duration-200 flex items-center justify-center gap-2 group/btn cursor-pointer"
+                  className="w-full py-3 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-orange-500 dark:hover:bg-orange-500 dark:hover:text-white font-bold text-xs uppercase tracking-wider transition-colors duration-200 flex items-center justify-center gap-2 group/btn cursor-pointer"
                 >
                   <span>{service.buttonText}</span>
                   <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
@@ -164,7 +164,7 @@ export const ServicesShowcase: React.FC<ServicesShowcaseProps> = ({ onOpenBookin
 
       {/* Explore Service Modal */}
       {activeModalService && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
           <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setActiveModalService(null)}

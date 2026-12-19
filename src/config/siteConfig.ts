@@ -22,7 +22,7 @@ export const SITE_CONFIG = {
     whatsappNumber: '916394509536',
     whatsappDefaultMessage: 'Hello LAMPAYA! I visited your website and would like to discuss a project or business collaboration.',
     whatsappUrl: 'https://wa.me/916394509536?text=Hello%20LAMPAYA!%20I%20visited%20your%20website%20and%20would%20like%20to%20discuss%20a%20project%20or%20business%20collaboration.',
-    email: 'hello@lampaya.com',
+    email: 'lampayaofficial@gmail.com',
     displayPhone: '+91 63945 09536',
   },
 

@@ -8,6 +8,9 @@ interface HeroScene3DProps {
   isDark?: boolean;
 }
 
+const CAMERA_FOV = 40;
+const BASE_CAMERA_Z = 5.75;
+
 /**
  * Builds sculpted 3D bevelled geometries matching the exact silhouette and
  * proportions of the official LAMPAYA top logo (`lampaya_logo_without_name`):
@@ -15,11 +18,10 @@ interface HeroScene3DProps {
  * 2) Unified winding S-curve road with flat baseline & angled bottom negative-space notch
  * 3) Sharp 4-Point Beacon Star anchored cleanly at the tapering road apex
  */
-function createLampayaLogoGeometries() {
-  // Exact 473x473 PNG bounding coordinates mapped cleanly to centered 1:1 world space
+function createLampayaLogoGeometries(isSoftwareGl = false) {
   const IMG_CX = 255.5;
   const IMG_CY = 264.5;
-  const WORLD_SCALE = 2.24 / 281; // preserves exact 1:1 aspect ratio at a compact height
+  const WORLD_SCALE = 2.24 / 281;
 
   const toWorld = (px: number, py: number) =>
     new THREE.Vector2((px - IMG_CX) * WORLD_SCALE, (IMG_CY - py) * WORLD_SCALE);
@@ -47,11 +49,11 @@ function createLampayaLogoGeometries() {
     bevelThickness: 0.042,
     bevelSize: 0.026,
     bevelOffset: 0,
-    bevelSegments: 5,
-    curveSegments: 40,
+    bevelSegments: isSoftwareGl ? 2 : 5,
+    curveSegments: isSoftwareGl ? 20 : 40,
   };
 
-  // 1. Left Serif "L" Pillar (flat top cap [109..217], concave serifs into [134..191], angled base cut)
+  // 1. Left Serif "L" Pillar
   const pTopRight = toWorld(217, 124);
   const pRightWaist = toWorld(191, 155);
   const pRightBase = toWorld(191, 309);
@@ -84,14 +86,11 @@ function createLampayaLogoGeometries() {
 
   // 2. Unified S-Curve Winding Road with open bottom negative-space notch
   const roadShape = new THREE.Shape();
-
-  // Flat horizontal baseline — left wing
   const rBottomLeft = toWorld(95, 404);
   const rNotchLeftBase = toWorld(219, 404);
   roadShape.moveTo(rBottomLeft.x, rBottomLeft.y);
   roadShape.lineTo(rNotchLeftBase.x, rNotchLeftBase.y);
 
-  // Inner angled negative-space cutout notch (left edge -> rounded apex -> right edge)
   const notchPts = [
     toWorld(219, 404),
     toWorld(240, 392),
@@ -109,11 +108,9 @@ function createLampayaLogoGeometries() {
     roadShape.lineTo(notchCurve[i].x, notchCurve[i].y);
   }
 
-  // Flat horizontal baseline — right wing out to right corner
   const rBottomRight = toWorld(416, 404);
   roadShape.lineTo(rBottomRight.x, rBottomRight.y);
 
-  // Right outer S-curve ascending from wide right base cleanly up into star bottom tip
   const rightOuterCurve = new THREE.SplineCurve([
     toWorld(416, 404),
     toWorld(376, 384),
@@ -130,11 +127,9 @@ function createLampayaLogoGeometries() {
     roadShape.lineTo(rightOuterCurve[i].x, rightOuterCurve[i].y);
   }
 
-  // Tapered tip meeting the bottom point of the 4-point star
   const rApexLeft = toWorld(304, 273);
   roadShape.lineTo(rApexLeft.x, rApexLeft.y);
 
-  // Left outer S-curve descending smoothly around the bend back to bottom-left corner
   const leftOuterCurve = new THREE.SplineCurve([
     toWorld(304, 273),
     toWorld(278, 285),
@@ -228,7 +223,6 @@ function createOfficialGoldGradientTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    // 1. Base warm saffron-amber to radiant gold linear sweep across emblem
     const baseGrad = ctx.createLinearGradient(24, 496, 460, 48);
     baseGrad.addColorStop(0.0, '#f0912b');
     baseGrad.addColorStop(0.22, '#f1922e');
@@ -239,14 +233,13 @@ function createOfficialGoldGradientTexture(): THREE.CanvasTexture {
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, 512, 512);
 
-    // 2. Luminous champagne-gold glow centered at the Star (PNG x=310, y=225 -> u=0.67, cy=0.36)
     const starX = 512 * 0.67;
     const starY = 512 * 0.36;
     const starBloom = ctx.createRadialGradient(starX, starY, 6, starX, starY, 240);
-    starBloom.addColorStop(0.0, 'rgba(255, 237, 170, 0.96)'); // #ffedaa
-    starBloom.addColorStop(0.25, 'rgba(253, 231, 149, 0.82)'); // #fde795
-    starBloom.addColorStop(0.55, 'rgba(250, 217, 108, 0.48)'); // #fad96c
-    starBloom.addColorStop(0.82, 'rgba(251, 192, 78, 0.16)');  // #fbc04e
+    starBloom.addColorStop(0.0, 'rgba(255, 237, 170, 0.96)');
+    starBloom.addColorStop(0.25, 'rgba(253, 231, 149, 0.82)');
+    starBloom.addColorStop(0.55, 'rgba(250, 217, 108, 0.48)');
+    starBloom.addColorStop(0.82, 'rgba(251, 192, 78, 0.16)');
     starBloom.addColorStop(1.0, 'rgba(246, 175, 67, 0)');
     ctx.fillStyle = starBloom;
     ctx.fillRect(0, 0, 512, 512);
@@ -258,8 +251,10 @@ function createOfficialGoldGradientTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
+export const HeroScene3D: React.FC<HeroScene3DProps> = () => {
+  const heroStageRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
+
   const [wireframeMode, setWireframeMode] = useState<boolean>(false);
   const [rotationSpeed, setRotationSpeed] = useState<number>(1);
   const [isAutoSpin, setIsAutoSpin] = useState<boolean>(true);
@@ -280,6 +275,7 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
     velX: 0,
     velY: 0,
     autoRotY: 0,
+    reducedMotion: false,
     isSoftwareGl: false,
   });
 
@@ -296,8 +292,16 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
   }, [isAutoSpin]);
 
   useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return;
+    const heroStageEl = heroStageRef.current;
+    const mountEl = mountRef.current;
+    if (!heroStageEl || !mountEl) return;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    animStateRef.current.reducedMotion = motionQuery.matches;
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      animStateRef.current.reducedMotion = e.matches;
+    };
+    motionQuery.addEventListener('change', handleMotionChange);
 
     // 1. Check WebGL availability & software renderer
     let isSoftwareGl = false;
@@ -306,6 +310,7 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
       const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
       if (!gl) {
         setWebglFailed(true);
+        motionQuery.removeEventListener('change', handleMotionChange);
         return;
       }
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -315,17 +320,22 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
       isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
     } catch {
       setWebglFailed(true);
+      motionQuery.removeEventListener('change', handleMotionChange);
       return;
     }
     animStateRef.current.isSoftwareGl = isSoftwareGl;
 
-    // 2. Scene, Camera & Renderer Setup
+    // 2. Scene, Camera & Container-Scoped Renderer Setup
     const scene = new THREE.Scene();
-    const width = container.clientWidth || 800;
-    const height = container.clientHeight || 580;
+    const initRect = heroStageEl.getBoundingClientRect();
+    const initW = Math.max(1, initRect.width || 960);
+    const initH = Math.max(1, initRect.height || 470);
+    const initAspect = initW / initH;
 
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.12, 5.55);
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV, initAspect, 0.1, 100);
+    const computeCameraZ = (aspect: number) =>
+      aspect < 1.05 ? BASE_CAMERA_Z * (1.05 / Math.max(aspect, 0.55)) : BASE_CAMERA_Z;
+    camera.position.set(0, 0, computeCameraZ(initAspect));
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -336,35 +346,43 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
       });
     } catch {
       setWebglFailed(true);
+      motionQuery.removeEventListener('change', handleMotionChange);
       return;
     }
 
-    renderer.setSize(width, height);
+    renderer.setSize(initW, initH);
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.24;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
 
     const handleContextLost = (event: Event) => {
       event.preventDefault();
       setWebglFailed(true);
     };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
-    container.appendChild(renderer.domElement);
+    mountEl.appendChild(renderer.domElement);
 
-    // 3. Obsidian Studio Lighting + Golden Starlight Rig matching official emblem
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
-    scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.85;
+    // 3. Studio Environment Reflection & Starlight Rig (preserved from existing 3D logo)
+    let pmremGenerator: THREE.PMREMGenerator | null = null;
+    let roomEnv: RoomEnvironment | null = null;
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    if (!isSoftwareGl) {
+      pmremGenerator = new THREE.PMREMGenerator(renderer);
+      roomEnv = new RoomEnvironment();
+      envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+      scene.environment = envTarget.texture;
+      scene.environmentIntensity = 0.85;
+    }
 
-    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x3f2405, 1.15);
+    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x3f2405, isSoftwareGl ? 1.45 : 1.15);
     scene.add(hemiLight);
 
-    // Warm studio key light to make metallic gold bevels gleam cleanly in 360°
     const keyLight = new THREE.DirectionalLight(0xfff5db, 2.35);
     keyLight.position.set(3.8, 4.6, 4.8);
     if (!isSoftwareGl) {
@@ -375,82 +393,120 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
     }
     scene.add(keyLight);
 
-    const frontFillLight = new THREE.DirectionalLight(0xfde795, 1.05);
+    const frontFillLight = new THREE.DirectionalLight(0xfde795, isSoftwareGl ? 1.35 : 1.05);
     frontFillLight.position.set(-3.0, 1.5, 4.0);
     scene.add(frontFillLight);
 
-    // Crisp rim light along sculpted gold bevel edges during 360° rotation
     const rimLight = new THREE.DirectionalLight(0xffedaa, 2.1);
     rimLight.position.set(-4.0, 2.4, -3.8);
     scene.add(rimLight);
 
-    // 4. Sculpted 3D LAMPAYA Logo Assembly (Exact Official PNG Palette & Gradient)
+    // 4. Sculpted 3D LAMPAYA Logo Assembly (Exact Official Palette & Geometry)
     const masterGroup = new THREE.Group();
     scene.add(masterGroup);
 
     const logoGroup = new THREE.Group();
-    logoGroup.scale.setScalar(0.95);
     masterGroup.add(logoGroup);
 
-    const {
-      pillarGeo,
-      roadGeo,
-      starGeo,
-      starCenter,
-    } = createLampayaLogoGeometries();
+    const { pillarGeo, roadGeo, starGeo, starCenter } = createLampayaLogoGeometries(isSoftwareGl);
 
     const logoGradientTexture = createOfficialGoldGradientTexture();
+    logoGradientTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
-    // L Pillar & S-Curve Road: Exact official #f0912b -> #f6af43 -> #fbc04e -> #fad96c faces
-    const emblemCapMat = new THREE.MeshPhysicalMaterial({
-      map: logoGradientTexture,
-      color: 0xffffff,
-      emissive: 0x8a4d09,
-      emissiveIntensity: 0.24,
-      metalness: 0.36,
-      roughness: 0.24,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.16,
-      envMapIntensity: 1.0,
-      wireframe: false,
-    });
-    const emblemSideMat = new THREE.MeshPhysicalMaterial({
-      color: 0xd9821f,
-      emissive: 0x5e3701,
-      emissiveIntensity: 0.28,
-      metalness: 0.65,
-      roughness: 0.22,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: 1.15,
-      wireframe: false,
-    });
+    const emblemCapMat: THREE.MeshStandardMaterial = isSoftwareGl
+      ? new THREE.MeshStandardMaterial({
+          map: logoGradientTexture,
+          color: 0xffffff,
+          emissive: 0x8a4d09,
+          emissiveIntensity: 0.34,
+          metalness: 0.32,
+          roughness: 0.24,
+          wireframe: false,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          map: logoGradientTexture,
+          color: 0xffffff,
+          emissive: 0x8a4d09,
+          emissiveIntensity: 0.24,
+          metalness: 0.36,
+          roughness: 0.24,
+          clearcoat: 0.72,
+          clearcoatRoughness: 0.16,
+          envMapIntensity: 1.0,
+          wireframe: false,
+        });
+    const emblemSideMat: THREE.MeshStandardMaterial = isSoftwareGl
+      ? new THREE.MeshStandardMaterial({
+          color: 0xd9821f,
+          emissive: 0x5e3701,
+          emissiveIntensity: 0.36,
+          metalness: 0.55,
+          roughness: 0.24,
+          wireframe: false,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0xd9821f,
+          emissive: 0x5e3701,
+          emissiveIntensity: 0.28,
+          metalness: 0.65,
+          roughness: 0.22,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.14,
+          envMapIntensity: 1.15,
+          wireframe: false,
+        });
 
     const pillarCapMat = emblemCapMat;
     const pillarSideMat = emblemSideMat;
     const roadCapMat = emblemCapMat.clone();
     const roadSideMat = emblemSideMat.clone();
 
-    // 4-Point Beacon Star: Exact #ffedaa luminous core + #fde795 edge radiance
-    const starCapMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffedaa,
-      emissive: 0xfde795,
-      emissiveIntensity: 0.92,
-      metalness: 0.22,
-      roughness: 0.12,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.25,
-      wireframe: false,
-    });
-    const starSideMat = new THREE.MeshPhysicalMaterial({
-      color: 0xfbc04e,
-      emissive: 0xf4a83d,
-      emissiveIntensity: 0.54,
-      metalness: 0.52,
-      roughness: 0.18,
-      wireframe: false,
-    });
+    const starCapMat: THREE.MeshStandardMaterial = isSoftwareGl
+      ? new THREE.MeshStandardMaterial({
+          color: 0xffedaa,
+          emissive: 0xfde795,
+          emissiveIntensity: 0.95,
+          metalness: 0.2,
+          roughness: 0.14,
+          wireframe: false,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0xffedaa,
+          emissive: 0xfde795,
+          emissiveIntensity: 0.92,
+          metalness: 0.22,
+          roughness: 0.12,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.06,
+          envMapIntensity: 1.25,
+          wireframe: false,
+        });
+    const starSideMat: THREE.MeshStandardMaterial = isSoftwareGl
+      ? new THREE.MeshStandardMaterial({
+          color: 0xfbc04e,
+          emissive: 0xf4a83d,
+          emissiveIntensity: 0.58,
+          metalness: 0.45,
+          roughness: 0.2,
+          wireframe: false,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0xfbc04e,
+          emissive: 0xf4a83d,
+          emissiveIntensity: 0.54,
+          metalness: 0.52,
+          roughness: 0.18,
+          wireframe: false,
+        });
+
+    const solidLogoMats = [
+      pillarCapMat,
+      pillarSideMat,
+      roadCapMat,
+      roadSideMat,
+      starCapMat,
+      starSideMat,
+    ];
 
     const pillarMesh = new THREE.Mesh(pillarGeo, [pillarCapMat, pillarSideMat]);
     const roadMesh = new THREE.Mesh(roadGeo, [roadCapMat, roadSideMat]);
@@ -462,12 +518,10 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
       logoGroup.add(mesh);
     });
 
-    // Warm Golden PointLight emanating from the Beacon Star onto the L-Pillar & S-Curve Road
     const starLight = new THREE.PointLight(0xfde795, 2.6, 7.5);
     starLight.position.set(starCenter.x, starCenter.y, 0.45);
     logoGroup.add(starLight);
 
-    // Warm Golden Ambient Halo matching the PNG glow (#ffedaa -> #f6b24c -> #5e3701)
     const haloCanvas = document.createElement('canvas');
     haloCanvas.width = 128;
     haloCanvas.height = 128;
@@ -494,7 +548,6 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
     starHaloSprite.scale.set(1.55, 1.55, 1);
     logoGroup.add(starHaloSprite);
 
-    // Authentic 4-Ray Astronomical Diffraction Flare Sprite on the Star
     const flareCanvas = document.createElement('canvas');
     flareCanvas.width = 256;
     flareCanvas.height = 256;
@@ -517,10 +570,8 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
         flareCtx.fill();
         flareCtx.restore();
       };
-      // Primary crisp star diffraction spikes
       drawRay(0, 122, 2.4, 0.95);
       drawRay(Math.PI / 2, 122, 2.4, 0.95);
-      // Secondary softer diagonal twinkle spikes
       drawRay(Math.PI / 4, 64, 1.4, 0.55);
       drawRay(-Math.PI / 4, 64, 1.4, 0.55);
 
@@ -544,7 +595,6 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
     starFlareSprite.scale.set(1.65, 1.65, 1);
     logoGroup.add(starFlareSprite);
 
-    // Twinkling Natural Starlight Micro-Sparks around the Star (two out-of-phase twinkle layers)
     const dotCanvas = document.createElement('canvas');
     dotCanvas.width = 64;
     dotCanvas.height = 64;
@@ -588,7 +638,10 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
     const sparkLayerA = createStarSparkLayer(24, 0.13);
     const sparkLayerB = createStarSparkLayer(20, 0.09);
 
-    // 5. Subtle Ambient Golden Starlight Dust Motes
+    // 5. Stage Environment Group (ambient dust motes & ground contact shadow inside first section)
+    const stageEnvGroup = new THREE.Group();
+    scene.add(stageEnvGroup);
+
     const particleCount = 85;
     const particleGeometry = new THREE.BufferGeometry();
     const particlePositions = new Float32Array(particleCount * 3);
@@ -611,9 +664,8 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
       depthWrite: false,
     });
     const particleCloud = new THREE.Points(particleGeometry, particleMaterial);
-    scene.add(particleCloud);
+    stageEnvGroup.add(particleCloud);
 
-    // Subtle Warm Obsidian Ground Contact Shadow
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = 128;
     shadowCanvas.height = 128;
@@ -637,11 +689,15 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
     const groundShadow = new THREE.Mesh(groundShadowGeo, groundShadowMat);
     groundShadow.rotation.x = -Math.PI / 2;
     groundShadow.position.y = -1.48;
-    scene.add(groundShadow);
+    stageEnvGroup.add(groundShadow);
 
-    // 6. Pointer, Mouse Drag (360° Free Orbit + Inertia) & Touch Listeners
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
+    // 6. Pointer, Mouse Drag (360° Free Orbit + Inertia) & Touch Listeners on Stage Box
     const updateNormalizedPointer = (clientX: number, clientY: number) => {
-      const rect = container.getBoundingClientRect();
+      const rect = heroStageEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       animStateRef.current.pointerX = ((clientX - rect.left) / rect.width) * 2 - 1;
       animStateRef.current.pointerY = -(((clientY - rect.top) / rect.height) * 2 - 1);
@@ -714,121 +770,190 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
     };
 
     const handleResize = () => {
-      if (!container) return;
-      const newWidth = container.clientWidth;
-      const newHeight = container.clientHeight;
-      if (!newWidth || !newHeight) return;
-      camera.aspect = newWidth / newHeight;
+      const rect = heroStageEl.getBoundingClientRect();
+      const w = Math.max(1, rect.width);
+      const h = Math.max(1, rect.height);
+      const aspect = w / h;
+      camera.aspect = aspect;
+      camera.position.z = computeCameraZ(aspect);
       camera.updateProjectionMatrix();
-      renderer.setSize(newWidth, newHeight);
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     };
 
-    window.addEventListener('resize', handleResize);
-    container.addEventListener('mousemove', handleMouseMove);
-    container.addEventListener('mousedown', handleMouseDown);
-    window.addEventListener('mouseup', handleMouseUp);
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchmove', handleTouchMove, { passive: true });
-    container.addEventListener('touchend', handleTouchEnd);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    resizeObserver?.observe(heroStageEl);
 
-    // 7. Continuous Smooth 360-Degree Rotation & Natural Star Sparkle Loop
-    let animationFrameId: number;
+    window.addEventListener('resize', handleResize);
+    heroStageEl.addEventListener('mousemove', handleMouseMove);
+    heroStageEl.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mouseup', handleMouseUp);
+    heroStageEl.addEventListener('touchstart', handleTouchStart, { passive: true });
+    heroStageEl.addEventListener('touchmove', handleTouchMove, { passive: true });
+    heroStageEl.addEventListener('touchend', handleTouchEnd);
+
+    // 7. Continuous In-Section 360° Interactive Animation Loop
+    let frameId = 0;
+    let disposed = false;
+    let isVisible = true;
     const clock = new THREE.Clock();
 
+    const visibilityObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const nowVisible = entries.some((entry) => entry.isIntersecting);
+              if (nowVisible && !isVisible && !disposed) {
+                isVisible = true;
+                clock.getDelta();
+                renderTick();
+              } else {
+                isVisible = nowVisible;
+              }
+            },
+            { threshold: 0.01 }
+          )
+        : null;
+    visibilityObserver?.observe(heroStageEl);
+
+    function afterDraw(cb: () => void) {
+      try {
+        const gl = renderer.getContext() as WebGL2RenderingContext;
+        if (gl && typeof gl.fenceSync === 'function') {
+          const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          gl.flush();
+          const poll = () => {
+            if (disposed) {
+              if (sync) gl.deleteSync(sync);
+              return;
+            }
+            const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+            if (state === gl.UNSIGNALED) {
+              frameId = window.setTimeout(poll, 5);
+            } else {
+              if (sync) gl.deleteSync(sync);
+              frameId = window.setTimeout(cb, 80);
+            }
+          };
+          frameId = window.setTimeout(poll, 5);
+          return;
+        }
+      } catch {
+        // Fallback below if fenceSync unsupported
+      }
+      frameId = window.setTimeout(cb, 65);
+    }
+
+    const scheduleNextFrame = () => {
+      if (disposed || !isVisible) return;
+      if (animStateRef.current.isSoftwareGl) {
+        afterDraw(renderTick);
+      } else {
+        frameId = requestAnimationFrame(renderTick);
+      }
+    };
+
     const renderTick = () => {
+      if (disposed || !isVisible) return;
+
       const delta = Math.min(clock.getDelta(), 0.05);
       const time = clock.getElapsedTime();
-      const speed = animStateRef.current.speed;
+      const st = animStateRef.current;
+      const speed = st.speed;
 
-      // Sync wireframe across logo meshes
-      const wf = animStateRef.current.wireframe;
-      [
-        pillarCapMat,
-        pillarSideMat,
-        roadCapMat,
-        roadSideMat,
-        starCapMat,
-        starSideMat,
-      ].forEach((m) => {
-        m.wireframe = wf;
-      });
+      for (let i = 0; i < solidLogoMats.length; i++) {
+        solidLogoMats[i].wireframe = st.wireframe;
+      }
 
-      // Continuous 360-degree Y-axis spin when active & not dragging
-      if (!animStateRef.current.isDragging) {
-        if (animStateRef.current.autoSpin) {
-          animStateRef.current.autoRotY += delta * 0.72 * speed;
+      if (!st.isDragging && !st.reducedMotion) {
+        if (st.autoSpin) {
+          st.autoRotY += delta * 0.72 * speed;
         }
-        animStateRef.current.dragRotY += animStateRef.current.velY;
-        animStateRef.current.dragRotX = THREE.MathUtils.clamp(
-          animStateRef.current.dragRotX + animStateRef.current.velX,
+        st.dragRotY += st.velY;
+        st.dragRotX = THREE.MathUtils.clamp(
+          st.dragRotX + st.velX,
           -Math.PI * 0.45,
           Math.PI * 0.45
         );
-        animStateRef.current.velY *= 0.94;
-        animStateRef.current.velX *= 0.92;
+        st.velY *= 0.94;
+        st.velX *= 0.92;
       }
 
-      const pointerTiltX = -animStateRef.current.pointerY * 0.16;
-      const pointerTiltY = animStateRef.current.pointerX * 0.2;
-      const subtlePitchWave = Math.sin(time * 0.8 * speed) * 0.08;
+      const pointerTiltX = st.reducedMotion ? 0 : -st.pointerY * 0.16;
+      const pointerTiltY = st.reducedMotion ? 0 : st.pointerX * 0.2;
+      const subtlePitchWave = st.reducedMotion ? 0 : Math.sin(time * 0.8 * speed) * 0.08;
 
-      const targetX = subtlePitchWave + pointerTiltX + animStateRef.current.dragRotX;
-      const targetY = animStateRef.current.autoRotY + pointerTiltY + animStateRef.current.dragRotY;
+      const targetRotX = subtlePitchWave + pointerTiltX + st.dragRotX;
+      const targetRotY = st.autoRotY + st.dragRotY + pointerTiltY;
 
-      masterGroup.rotation.x = THREE.MathUtils.damp(masterGroup.rotation.x, targetX, 5.5, delta);
-      masterGroup.rotation.y = THREE.MathUtils.damp(masterGroup.rotation.y, targetY, 6.0, delta);
+      if (st.reducedMotion) {
+        masterGroup.rotation.x = st.dragRotX;
+        masterGroup.rotation.y = st.dragRotY;
+      } else {
+        masterGroup.rotation.x = THREE.MathUtils.damp(masterGroup.rotation.x, targetRotX, 6.0, delta);
+        masterGroup.rotation.y = THREE.MathUtils.damp(masterGroup.rotation.y, targetRotY, 6.5, delta);
+      }
 
-      // Smooth levitation glide
-      logoGroup.position.y = Math.sin(time * 1.2 * speed) * 0.06;
+      logoGroup.position.y = st.reducedMotion ? 0 : Math.sin(time * 1.2 * speed) * 0.06;
 
-      // Natural Multi-Frequency Star Twinkling & Sparkle Ray Shimmer
-      const naturalTwinkle =
-        0.82 +
-        0.24 * Math.sin(time * 3.8 * speed) +
-        0.14 * Math.sin(time * 8.7 * speed + 1.2);
+      const naturalTwinkle = st.reducedMotion
+        ? 0.92
+        : 0.82 +
+          0.24 * Math.sin(time * 3.8 * speed) +
+          0.14 * Math.sin(time * 8.7 * speed + 1.2);
+
       starCapMat.emissiveIntensity = 0.88 * naturalTwinkle;
       starLight.intensity = 2.6 * naturalTwinkle;
 
-      const haloScale = 1.45 + 0.18 * Math.sin(time * 3.1 * speed);
+      const haloScale = st.reducedMotion ? 1.42 : 1.45 + 0.18 * Math.sin(time * 3.1 * speed);
       starHaloSprite.scale.set(haloScale, haloScale, 1);
 
-      const flareScale = 1.55 + 0.35 * Math.sin(time * 4.4 * speed + 0.6);
+      const flareScale = st.reducedMotion
+        ? 1.45
+        : 1.55 + 0.35 * Math.sin(time * 4.4 * speed + 0.6);
       starFlareSprite.scale.set(flareScale, flareScale, 1);
-      flareMat.opacity = Math.min(1, 0.7 + 0.28 * Math.sin(time * 5.2 * speed));
-      flareMat.rotation = Math.sin(time * 0.6) * 0.12;
+      flareMat.opacity = Math.min(
+        1,
+        0.7 + (st.reducedMotion ? 0.15 : 0.28 * Math.sin(time * 5.2 * speed))
+      );
+      flareMat.rotation = st.reducedMotion ? 0 : Math.sin(time * 0.6) * 0.12;
 
-      // Out-of-phase natural twinkling micro-sparks around the star
-      sparkLayerA.mat.opacity = 0.42 + 0.55 * (0.5 + 0.5 * Math.sin(time * 4.6 * speed));
-      sparkLayerB.mat.opacity = 0.35 + 0.6 * (0.5 + 0.5 * Math.cos(time * 6.3 * speed + 1.4));
-      sparkLayerA.pts.rotation.z = time * 0.12 * speed;
-      sparkLayerB.pts.rotation.z = -time * 0.16 * speed;
-
-      particleCloud.rotation.y = time * 0.06 * speed;
-      particleCloud.rotation.x = Math.sin(time * 0.2) * 0.08;
+      sparkLayerA.mat.opacity = st.reducedMotion
+        ? 0.6
+        : 0.42 + 0.55 * (0.5 + 0.5 * Math.sin(time * 4.6 * speed));
+      sparkLayerB.mat.opacity = st.reducedMotion
+        ? 0.5
+        : 0.35 + 0.6 * (0.5 + 0.5 * Math.cos(time * 6.3 * speed + 1.4));
+      if (!st.reducedMotion) {
+        sparkLayerA.pts.rotation.z = time * 0.12 * speed;
+        sparkLayerB.pts.rotation.z = -time * 0.16 * speed;
+        particleCloud.rotation.y = time * 0.06 * speed;
+        particleCloud.rotation.x = Math.sin(time * 0.2) * 0.08;
+      }
 
       renderer.render(scene, camera);
-
-      if (animStateRef.current.isSoftwareGl) {
-        animationFrameId = window.setTimeout(renderTick, 35);
-      } else {
-        animationFrameId = requestAnimationFrame(renderTick);
-      }
+      scheduleNextFrame();
     };
 
     renderTick();
 
-    // 8. Full Cleanup
+    // 8. Clean Disposal
     return () => {
+      disposed = true;
+      motionQuery.removeEventListener('change', handleMotionChange);
+      resizeObserver?.disconnect();
+      visibilityObserver?.disconnect();
       window.removeEventListener('resize', handleResize);
-      container.removeEventListener('mousemove', handleMouseMove);
-      container.removeEventListener('mousedown', handleMouseDown);
+      heroStageEl.removeEventListener('mousemove', handleMouseMove);
+      heroStageEl.removeEventListener('mousedown', handleMouseDown);
       window.removeEventListener('mouseup', handleMouseUp);
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchmove', handleTouchMove);
-      container.removeEventListener('touchend', handleTouchEnd);
+      heroStageEl.removeEventListener('touchstart', handleTouchStart);
+      heroStageEl.removeEventListener('touchmove', handleTouchMove);
+      heroStageEl.removeEventListener('touchend', handleTouchEnd);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
-      cancelAnimationFrame(animationFrameId);
-      clearTimeout(animationFrameId);
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
 
       pillarGeo.dispose();
       roadGeo.dispose();
@@ -855,16 +980,16 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
       particleMaterial.dispose();
       groundShadowMat.dispose();
       shadowTexture.dispose();
-      envTarget.dispose();
-      roomEnv.dispose();
-      pmremGenerator.dispose();
+      envTarget?.dispose();
+      roomEnv?.dispose();
+      pmremGenerator?.dispose();
       renderer.dispose();
 
-      if (container.contains(renderer.domElement)) {
-        container.removeChild(renderer.domElement);
+      if (mountEl.contains(renderer.domElement)) {
+        mountEl.removeChild(renderer.domElement);
       }
     };
-  }, [isDark]);
+  }, []);
 
   const handleResetOrientation = () => {
     animStateRef.current.dragRotX = 0;
@@ -876,39 +1001,59 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
 
   if (webglFailed) {
     return (
-      <div className="relative w-full h-[420px] md:h-[470px] rounded-3xl overflow-hidden flex items-center justify-center bg-[#101010] border border-[#fbc04e]/25 shadow-2xl">
-        <BrandLogo variant="full" size="xl" showTagline={true} />
+      <div
+        id="hero-3d-stage"
+        ref={heroStageRef}
+        className="relative w-full h-[380px] sm:h-[420px] md:h-[470px] rounded-3xl overflow-hidden bg-[#101010] border border-[#fbc04e]/25 shadow-2xl flex flex-col items-center justify-center gap-4"
+      >
+        <BrandLogo variant="emblem" size="xl" />
+        <span className="text-2xl font-black tracking-widest text-white font-display">
+          LAMPAYA
+        </span>
       </div>
     );
   }
 
   return (
     <div
-      className="relative w-full h-[420px] md:h-[470px] rounded-3xl overflow-hidden select-none cursor-grab active:cursor-grabbing bg-[#101010] border border-[#fbc04e]/20 shadow-2xl"
+      id="hero-3d-stage"
+      ref={heroStageRef}
+      className="relative w-full h-[380px] sm:h-[420px] md:h-[470px] rounded-3xl overflow-hidden select-none cursor-grab active:cursor-grabbing bg-[#101010] border border-[#fbc04e]/20 shadow-2xl"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Subtle warm radial glow matching the starlight atmosphere of the official logo */}
-      <div className="absolute inset-0 pointer-events-none bg-radial from-[#5e3701]/25 via-[#101010]/40 to-[#101010]" />
+      {/* Subtle Obsidian Radial Lighting Layer */}
+      <div
+        className="absolute inset-0 rounded-3xl bg-radial from-[#5e3701]/25 via-[#101010]/40 to-[#101010] pointer-events-none"
+        aria-hidden="true"
+      />
 
-      {/* Three.js canvas mount container */}
+      {/* In-Flow WebGL Canvas Container (Stays anchored inside this first section) */}
       <div ref={mountRef} className="relative z-10 w-full h-full" />
 
       {/* Floating 3D Interaction Helper Hint */}
-      <div className={`absolute z-20 top-4 left-4 transition-opacity duration-300 pointer-events-none ${isHovered ? 'opacity-100' : 'opacity-80'}`}>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-[#fbc04e]/25 text-[11px] font-medium text-[#ffedaa] shadow-xs">
-          <Sparkles className="w-3.5 h-3.5 text-[#fbc04e]" />
-          <span>360° Interactive 3D LAMPAYA Logo · Drag to spin · Move cursor to tilt</span>
+      <div
+        className={`absolute z-20 top-4 left-4 right-4 sm:right-auto transition-opacity duration-300 pointer-events-none ${
+          isHovered ? 'opacity-100' : 'opacity-85'
+        }`}
+      >
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-[#fbc04e]/25 text-[11px] font-medium text-[#ffedaa] shadow-xs max-w-full">
+          <Sparkles className="w-3.5 h-3.5 text-[#fbc04e] shrink-0" />
+          <span className="truncate">360° Interactive 3D LAMPAYA Logo · Drag to rotate</span>
         </div>
       </div>
 
-      {/* Unified Bottom Control Dock */}
-      <div className="absolute z-20 bottom-4 left-1/2 -translate-x-1/2 max-w-[94vw] w-auto">
-        <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-black/70 backdrop-blur-md border border-[#fbc04e]/25 shadow-lg">
+      {/* Unified Bottom Control Dock (stops event propagation so clicks never drag 3D mesh) */}
+      <div
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        className="absolute z-20 bottom-4 left-1/2 -translate-x-1/2 max-w-[94%] w-auto"
+      >
+        <div className="flex items-center gap-1 sm:gap-2 p-1.5 rounded-2xl bg-black/80 border border-[#fbc04e]/25 shadow-lg overflow-x-auto">
           <button
             type="button"
-            onClick={() => setIsAutoSpin(prev => !prev)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-amber-100/90 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+            onClick={() => setIsAutoSpin((prev) => !prev)}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-amber-100/90 hover:text-white hover:bg-white/10 transition-all cursor-pointer shrink-0"
             title={isAutoSpin ? 'Pause 360° Rotation' : 'Resume 360° Rotation'}
           >
             {isAutoSpin ? (
@@ -921,8 +1066,8 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
 
           <button
             type="button"
-            onClick={() => setWireframeMode(!wireframeMode)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+            onClick={() => setWireframeMode((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium transition-all cursor-pointer shrink-0 ${
               wireframeMode
                 ? 'bg-gradient-to-r from-[#f0912b] to-[#fbc04e] text-[#101010] font-semibold shadow-xs'
                 : 'text-amber-100/80 hover:text-white hover:bg-white/10'
@@ -935,18 +1080,20 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ isDark = false }) => {
 
           <button
             type="button"
-            onClick={() => setRotationSpeed(speed => (speed === 1 ? 1.8 : speed === 1.8 ? 0.4 : 1))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+            onClick={() => setRotationSpeed((s) => (s === 1 ? 1.8 : s === 1.8 ? 0.4 : 1))}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer shrink-0"
             title="Cycle rotation speed"
           >
             <RotateCw className="w-3.5 h-3.5 text-[#fbc04e]" />
-            <span className="whitespace-nowrap">{rotationSpeed === 1 ? '1x Speed' : rotationSpeed > 1 ? 'Fast' : 'Slow'}</span>
+            <span className="whitespace-nowrap">
+              {rotationSpeed === 1 ? '1x Speed' : rotationSpeed > 1 ? 'Fast' : 'Slow'}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={handleResetOrientation}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer shrink-0"
             title="Center 3D View"
           >
             <Eye className="w-3.5 h-3.5 text-[#fad96c]" />

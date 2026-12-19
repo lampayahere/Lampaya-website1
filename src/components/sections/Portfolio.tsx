@@ -38,25 +38,25 @@ export const Portfolio: React.FC<PortfolioProps> = ({ onOpenBooking }) => {
   };
 
   return (
-    <section id="portfolio" className="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <section id="portfolio" className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       {/* Section Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-7 gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-3">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Creative Showcase</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white font-display">
+          <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
             LESS TALK. <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">MORE CREATION.</span>
           </h2>
-          <p className="mt-2 text-base sm:text-lg text-slate-600 dark:text-slate-300">
+          <p className="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-300">
             Real ideas. Creative execution. Memorable experiences.
           </p>
         </div>
       </div>
 
       {/* Interactive Category Filter Tabs (No default selection on load) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-4 scrollbar-none mb-8">
+      <div className="flex items-center gap-2 overflow-x-auto pb-3 scrollbar-none mb-5">
         {CATEGORIES.map((cat) => {
           const isSelected = activeCategory === cat;
           return (
@@ -123,18 +123,18 @@ export const Portfolio: React.FC<PortfolioProps> = ({ onOpenBooking }) => {
             </div>
 
             {/* Project Card Content */}
-            <div className="p-6 flex-1 flex flex-col justify-between">
+            <div className="p-5 flex-1 flex flex-col justify-between">
               <div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-orange-500 transition-colors font-display line-clamp-1">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-orange-500 transition-colors font-display line-clamp-1">
                   {project.title}
                 </h3>
-                <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                   {project.shortDescription}
                 </p>
               </div>
 
               {/* View Project Button */}
-              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5 group-hover:text-orange-500 transition-colors">
                   <span>View Project</span>
                   <ExternalLink className="w-3.5 h-3.5" />

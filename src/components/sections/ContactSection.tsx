@@ -77,30 +77,30 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
   };
 
   return (
-    <section id="contact" className="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200/80 dark:border-slate-800">
+    <section id="contact" className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200/80 dark:border-slate-800">
       {/* Header */}
-      <div className="max-w-4xl mx-auto text-center mb-16">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-4 border border-orange-500/20">
+      <div className="max-w-4xl mx-auto text-center mb-9">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-semibold uppercase tracking-wider mb-3 border border-orange-500/20">
           <Sparkles className="w-3.5 h-3.5" />
           <span>Connect Across India</span>
         </div>
 
-        <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white font-display">
+        <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
           YOUR VISION HAS NO BOUNDARIES. <br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 via-amber-500 to-orange-500">
             NEITHER DO WE.
           </span>
         </h2>
 
-        <p className="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
+        <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
           From a growing startup to an established business, LAMPAYA is ready to collaborate with you, wherever you are in India.
         </p>
 
         {/* Prominent "LET'S COLLABORATE" Button */}
-        <div className="mt-8 flex items-center justify-center">
+        <div className="mt-5 flex items-center justify-center">
           <button
             onClick={handleCollaborate}
-            className="px-10 py-4 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-black text-sm uppercase tracking-wider transition-all duration-300 shadow-xl shadow-orange-500/30 flex items-center gap-3 cursor-pointer group"
+            className="px-7 py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-black text-xs uppercase tracking-wider transition-all duration-300 shadow-lg shadow-orange-500/25 flex items-center gap-2.5 cursor-pointer group"
           >
             <span>LET'S COLLABORATE</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -109,7 +109,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
       </div>
 
       {/* Direct Contact Channels Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
         {contactChannels.map((channel, idx) => (
           <a
             key={idx}
@@ -142,7 +142,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
       </div>
 
       {/* Official Social Media Channels Grid */}
-      <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl">
+      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-lg">
         <div className="text-center mb-6">
           <span className="text-xs font-bold uppercase tracking-widest text-slate-400">
             Official Media Channels

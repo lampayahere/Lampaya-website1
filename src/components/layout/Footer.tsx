@@ -2,17 +2,20 @@ import React from 'react';
 import { SITE_CONFIG } from '../../config/siteConfig';
 import { BrandLogo } from '../common/BrandLogo';
 import { Sparkles, MapPin, ArrowRight, Mail, Phone, Globe, MessageSquare, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { AppRoute } from '../pages/ExploreServicesPage';
 
 interface FooterProps {
+  onNavigate: (path: AppRoute, hashId?: string) => void;
   onOpenBooking: () => void;
+  onOpenAdmin: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking, onOpenAdmin }) => {
   return (
-    <footer className="bg-slate-950 text-white border-t border-slate-900 pt-20 pb-12">
+    <footer className="bg-slate-950 text-white border-t border-slate-900 pt-12 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 pb-16 border-b border-slate-900">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-900">
           {/* Col 1: Brand Info & Statement (2 cols) */}
           <div className="lg:col-span-2 space-y-6">
             <BrandLogo variant="inline" size="md" showTagline={true} />
@@ -94,22 +97,34 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
             </h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <a href="#services" className="hover:text-orange-400 transition-colors">Website Development</a>
+                <button type="button" onClick={() => onNavigate('/customised-bottles')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Customised Water Bottles
+                </button>
               </li>
               <li>
-                <a href="#services" className="hover:text-orange-400 transition-colors">Brand Identity &amp; Design</a>
+                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Branding &amp; Marketing
+                </button>
               </li>
               <li>
-                <a href="#services" className="hover:text-orange-400 transition-colors">Event Management</a>
+                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Website Development
+                </button>
               </li>
               <li>
-                <a href="#services" className="hover:text-orange-400 transition-colors">Customized Bottles &amp; Merch</a>
+                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Event Management
+                </button>
               </li>
               <li>
-                <a href="#services" className="hover:text-orange-400 transition-colors">Social Media &amp; Reels</a>
+                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Business Consultation
+                </button>
               </li>
               <li>
-                <a href="#services" className="hover:text-orange-400 transition-colors">Commercial Video Production</a>
+                <button type="button" onClick={() => onNavigate('/', 'services')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Three Pillars Showcase
+                </button>
               </li>
             </ul>
           </div>
@@ -121,19 +136,59 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
             </h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <a href="#services" className="hover:text-orange-400 transition-colors">What We Do</a>
+                <button type="button" onClick={() => onNavigate('/')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Home
+                </button>
               </li>
               <li>
-                <a href="#portfolio" className="hover:text-orange-400 transition-colors">Our Work</a>
+                <button type="button" onClick={() => onNavigate('/explore')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Order Now — Explore What We Do
+                </button>
               </li>
               <li>
-                <a href="#presence" className="hover:text-orange-400 transition-colors">Pan-India Presence</a>
+                <button type="button" onClick={() => onNavigate('/customised-bottles')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Custom Water Bottles Portal
+                </button>
               </li>
               <li>
-                <a href="#booking" className="hover:text-orange-400 transition-colors">Book Consultation</a>
+                <button type="button" onClick={() => onNavigate('/', 'portfolio')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Our Work
+                </button>
               </li>
               <li>
-                <a href="#contact" className="hover:text-orange-400 transition-colors">Contact Us</a>
+                <button type="button" onClick={() => onNavigate('/', 'conversations')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  LAMPAYA Conversations
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('/', 'presence')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Pan-India Presence
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('/', 'booking')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Book Consultation
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('/', 'contact')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Contact Us
+                </button>
+              </li>
+              <li className="pt-2 border-t border-slate-900">
+                <button type="button" onClick={() => onNavigate('/login')} className="text-orange-400 hover:text-orange-300 font-semibold transition-colors cursor-pointer text-left">
+                  Customer Login
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('/register')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  Create Business Account
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('/dashboard')} className="hover:text-orange-400 transition-colors cursor-pointer text-left">
+                  My Customer Dashboard
+                </button>
               </li>
             </ul>
           </div>
@@ -188,8 +243,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
         </div>
 
         {/* Footer Statement Banner */}
-        <div className="py-8 text-center border-b border-slate-900">
-          <p className="text-lg sm:text-2xl font-black text-white font-display tracking-wide uppercase">
+        <div className="py-6 text-center border-b border-slate-900">
+          <p className="text-lg sm:text-xl font-black text-white font-display tracking-wide uppercase">
             "{SITE_CONFIG.brand.panIndiaStatement}"
           </p>
           <p className="text-xs text-orange-400 font-bold mt-1 tracking-widest uppercase">
@@ -198,7 +253,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
         </div>
 
         {/* Copyright & Legal Row */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <p>
             © {new Date().getFullYear()} LAMPAYA. All rights reserved.
           </p>
@@ -208,6 +263,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
             <span>Terms of Engagement</span>
             <span>·</span>
             <span>Nationwide Fulfillment</span>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="text-slate-400 hover:text-orange-400 transition-colors font-semibold cursor-pointer"
+            >
+              Admin Portal
+            </button>
           </div>
         </div>
       </div>

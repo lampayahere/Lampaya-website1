@@ -5,6 +5,7 @@ interface BrandLogoProps {
   variant?: 'emblem' | 'full' | 'inline' | 'stacked';
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   showTagline?: boolean;
+  emblemRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 const OFFICIAL_LOGO_SRC = '/assets/aistudio/lampaya_logo_without_name_c23e8ede.png';
@@ -96,6 +97,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'inline',
   size = 'md',
   showTagline = false,
+  emblemRef,
 }) => {
   const [logoSrc, setLogoSrc] = useState<string | null>(cachedTransparentLogoUrl);
 
@@ -205,6 +207,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
       <div
+        ref={emblemRef}
         className={`${badgeSize} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
       >
         <img

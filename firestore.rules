@@ -1,0 +1,355 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable Hardened Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackerId(id) {
+      return id is string && id.size() == 64 && id.matches('^[a-f0-9]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'lampaya.admin@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOrderStatus(status) {
+      return status in [
+        'Order Received',
+        'Order Confirmed',
+        'Processing',
+        'Ready for Dispatch',
+        'Dispatched',
+        'Delivered',
+        'Cancelled'
+      ];
+    }
+
+    function isValidBookingStatus(status) {
+      return status in ['pending', 'confirmed', 'completed', 'cancelled'];
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidCustomerProfileShape(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'mobileNumber', 'email',
+          'businessName', 'businessType', 'gstNumber',
+          'businessAddress', 'city', 'state', 'pinCode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'mobileNumber', 'email',
+          'businessName', 'businessType', 'gstNumber',
+          'businessAddress', 'city', 'state', 'pinCode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == uid && data.uid.size() >= 6 && data.uid.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 20 && data.mobileNumber.matches('^[0-9+\\-\\s()]{10,20}$')
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120
+        && data.businessType is string && data.businessType.size() >= 2 && data.businessType.size() <= 60
+        && data.gstNumber is string && data.gstNumber.size() <= 20
+        && data.businessAddress is string && data.businessAddress.size() >= 5 && data.businessAddress.size() <= 300
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 80
+        && data.pinCode is string && data.pinCode.size() == 6 && data.pinCode.matches('^[0-9]{6}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBottleOrderShape(data, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'businessName', 'contactPerson', 'mobileNumber', 'email',
+          'deliveryAddress', 'city', 'state', 'pinCode', 'gstNumber',
+          'customisationInstructions', 'qty250Packets', 'qty250Bottles',
+          'qty500Packets', 'qty500Bottles', 'qty1000Packets', 'qty1000Bottles',
+          'totalBottles', 'hasLogo', 'logoFileName', 'status', 'statusNote',
+          'mobileTrackerHash', 'emailTrackerHash', 'notificationStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'customerUid', 'reorderOfOrderId',
+          'businessName', 'contactPerson', 'mobileNumber', 'email',
+          'deliveryAddress', 'city', 'state', 'pinCode', 'gstNumber',
+          'customisationInstructions', 'qty250Packets', 'qty250Bottles',
+          'qty500Packets', 'qty500Bottles', 'qty1000Packets', 'qty1000Bottles',
+          'totalBottles', 'hasLogo', 'logoFileName', 'status', 'statusNote',
+          'mobileTrackerHash', 'emailTrackerHash', 'notificationStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.orderId is string && data.orderId == orderId && data.orderId.size() >= 6 && data.orderId.size() <= 32 && data.orderId.matches('^[A-Z0-9\\-]+$')
+        && (!('customerUid' in data) || (data.customerUid is string && data.customerUid.size() >= 6 && data.customerUid.size() <= 128))
+        && (!('reorderOfOrderId' in data) || (data.reorderOfOrderId is string && data.reorderOfOrderId.size() <= 32))
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120
+        && data.contactPerson is string && data.contactPerson.size() >= 2 && data.contactPerson.size() <= 80
+        && data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 20 && data.mobileNumber.matches('^[0-9+\\-\\s()]{10,20}$')
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 300
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 80
+        && data.pinCode is string && data.pinCode.size() == 6 && data.pinCode.matches('^[0-9]{6}$')
+        && data.gstNumber is string && data.gstNumber.size() <= 20
+        && data.customisationInstructions is string && data.customisationInstructions.size() <= 1000
+        && data.qty250Packets is int && data.qty250Packets >= 0 && data.qty250Packets <= 100000
+        && data.qty250Bottles is int && data.qty250Bottles == data.qty250Packets * 48
+        && data.qty500Packets is int && data.qty500Packets >= 0 && data.qty500Packets <= 100000
+        && data.qty500Bottles is int && data.qty500Bottles == data.qty500Packets * 24
+        && data.qty1000Packets is int && data.qty1000Packets >= 0 && data.qty1000Packets <= 100000
+        && data.qty1000Bottles is int && data.qty1000Bottles == data.qty1000Packets * 12
+        && data.totalBottles is int && data.totalBottles > 0 && data.totalBottles == (data.qty250Bottles + data.qty500Bottles + data.qty1000Bottles)
+        && data.hasLogo is bool
+        && data.logoFileName is string && data.logoFileName.size() <= 160
+        && isValidOrderStatus(data.status)
+        && data.statusNote is string && data.statusNote.size() <= 300
+        && isValidTrackerId(data.mobileTrackerHash)
+        && isValidTrackerId(data.emailTrackerHash)
+        && data.notificationStatus is string && data.notificationStatus.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderLogoShape(data, orderId) {
+      return data.keys().hasAll(['orderId', 'fileName', 'mimeType', 'dataUrl', 'createdAt'])
+        && data.keys().hasOnly(['orderId', 'fileName', 'mimeType', 'dataUrl', 'createdAt'])
+        && data.orderId is string && data.orderId == orderId && data.orderId.size() >= 6 && data.orderId.size() <= 32 && data.orderId.matches('^[A-Z0-9\\-]+$')
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.mimeType is string && data.mimeType in ['image/png', 'image/jpeg', 'image/webp']
+        && data.dataUrl is string && data.dataUrl.size() >= 30 && data.dataUrl.size() <= 450000
+        && (data.dataUrl.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$') ||
+            data.dataUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$') ||
+            data.dataUrl.matches('^data:image/webp;base64,[A-Za-z0-9+/=]+$'))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrderTrackerShape(data, trackerHash) {
+      return data.keys().hasAll([
+          'trackerHash', 'orderId', 'businessName', 'cityState',
+          'qty250Packets', 'qty500Packets', 'qty1000Packets', 'totalBottles',
+          'hasLogo', 'status', 'statusNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackerHash', 'orderId', 'businessName', 'cityState',
+          'qty250Packets', 'qty500Packets', 'qty1000Packets', 'totalBottles',
+          'hasLogo', 'status', 'statusNote', 'createdAt', 'updatedAt'
+        ])
+        && data.trackerHash is string && data.trackerHash == trackerHash && isValidTrackerId(data.trackerHash)
+        && data.orderId is string && data.orderId.size() >= 6 && data.orderId.size() <= 32 && data.orderId.matches('^[A-Z0-9\\-]+$')
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120
+        && data.cityState is string && data.cityState.size() >= 3 && data.cityState.size() <= 165
+        && data.qty250Packets is int && data.qty250Packets >= 0 && data.qty250Packets <= 100000
+        && data.qty500Packets is int && data.qty500Packets >= 0 && data.qty500Packets <= 100000
+        && data.qty1000Packets is int && data.qty1000Packets >= 0 && data.qty1000Packets <= 100000
+        && data.totalBottles is int && data.totalBottles > 0 && data.totalBottles == (data.qty250Packets * 48 + data.qty500Packets * 24 + data.qty1000Packets * 12)
+        && data.hasLogo is bool
+        && isValidOrderStatus(data.status)
+        && data.statusNote is string && data.statusNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConsultationShape(data, bookingId) {
+      return data.keys().hasAll([
+          'bookingId', 'fullName', 'brandName', 'email', 'phone', 'service',
+          'businessLocation', 'placeName', 'city', 'state', 'pinCode',
+          'latitude', 'longitude', 'hasCoordinates', 'locationSource',
+          'projectDescription', 'preferredDate', 'preferredTime',
+          'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingId', 'fullName', 'brandName', 'email', 'phone', 'service',
+          'businessLocation', 'placeName', 'city', 'state', 'pinCode',
+          'latitude', 'longitude', 'hasCoordinates', 'locationSource',
+          'projectDescription', 'preferredDate', 'preferredTime',
+          'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.bookingId is string && data.bookingId == bookingId && data.bookingId.size() >= 6 && data.bookingId.size() <= 32 && data.bookingId.matches('^[A-Z0-9\\-]+$')
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.brandName is string && data.brandName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s()]{8,20}$')
+        && data['service'] is string && data['service'].size() >= 2 && data['service'].size() <= 100
+        && data.businessLocation is string && data.businessLocation.size() >= 2 && data.businessLocation.size() <= 250
+        && data.placeName is string && data.placeName.size() <= 140
+        && data.city is string && data.city.size() <= 80
+        && data.state is string && data.state.size() <= 80
+        && data.pinCode is string && data.pinCode.size() <= 10
+        && (data.latitude is float || data.latitude is int) && data.latitude >= -90 && data.latitude <= 90
+        && (data.longitude is float || data.longitude is int) && data.longitude >= -180 && data.longitude <= 180
+        && data.hasCoordinates is bool
+        && data.locationSource is string && data.locationSource in ['manual', 'geolocation']
+        && data.projectDescription is string && data.projectDescription.size() >= 10 && data.projectDescription.size() <= 1500
+        && data.preferredDate is string && data.preferredDate.size() == 10 && data.preferredDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.preferredTime is string && data.preferredTime.size() == 5 && data.preferredTime.matches('^[0-9]{2}:[0-9]{2}$')
+        && isValidBookingStatus(data.status)
+        && data.adminNotes is string && data.adminNotes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Blocks
+    // -------------------------------------------------------------------------
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /customers/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && isValidCustomerProfileShape(incoming(), uid)
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && request.auth.uid == uid
+        && isValidCustomerProfileShape(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /bottleOrders/{orderId} {
+      allow get: if isValidId(orderId)
+        && (isAdmin() || (isSignedIn() && ('customerUid' in existing()) && existing().customerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(orderId)
+        && isValidBottleOrderShape(incoming(), orderId)
+        && ('customerUid' in incoming())
+        && incoming().customerUid == request.auth.uid
+        && incoming().status == 'Order Received'
+        && incoming().statusNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/orderTrackers/$(incoming().mobileTrackerHash))
+        && existsAfter(/databases/$(database)/documents/orderTrackers/$(incoming().emailTrackerHash))
+        && (!incoming().hasLogo || existsAfter(/databases/$(database)/documents/orderLogos/$(orderId)));
+
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidBottleOrderShape(incoming(), orderId)
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().mobileTrackerHash == existing().mobileTrackerHash
+        && incoming().emailTrackerHash == existing().emailTrackerHash
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusNote', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /orderLogos/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() || (
+          isSignedIn()
+          && exists(/databases/$(database)/documents/bottleOrders/$(orderId))
+          && ('customerUid' in get(/databases/$(database)/documents/bottleOrders/$(orderId)).data)
+          && get(/databases/$(database)/documents/bottleOrders/$(orderId)).data.customerUid == request.auth.uid
+        )
+      );
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(orderId)
+        && isValidOrderLogoShape(incoming(), orderId)
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/bottleOrders/$(orderId))
+        && getAfter(/databases/$(database)/documents/bottleOrders/$(orderId)).data.customerUid == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
+    match /orderTrackers/{trackerHash} {
+      allow get: if isValidTrackerId(trackerHash);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidTrackerId(trackerHash)
+        && isValidOrderTrackerShape(incoming(), trackerHash)
+        && incoming().status == 'Order Received'
+        && incoming().statusNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/bottleOrders/$(incoming().orderId))
+        && getAfter(/databases/$(database)/documents/bottleOrders/$(incoming().orderId)).data.customerUid == request.auth.uid;
+
+      allow update: if isAdmin()
+        && isValidTrackerId(trackerHash)
+        && isValidOrderTrackerShape(incoming(), trackerHash)
+        && incoming().trackerHash == existing().trackerHash
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusNote', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /consultations/{bookingId} {
+      allow get: if isValidId(bookingId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(bookingId)
+        && isValidConsultationShape(incoming(), bookingId)
+        && incoming().status == 'pending'
+        && incoming().adminNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(bookingId)
+        && isValidConsultationShape(incoming(), bookingId)
+        && incoming().bookingId == existing().bookingId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}
