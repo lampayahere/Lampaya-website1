@@ -683,13 +683,17 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       renderer.compile(scene, camera);
     }
 
-    // 6. Pointer, Mouse Drag (360° Free Orbit + Inertia) & Touch Listeners on Stage Box
+    // 6. Pointer, Mouse Drag (360° Free Orbit + Inertia) & Axis-Locked Touch Listeners
     const updateNormalizedPointer = (clientX: number, clientY: number) => {
       const rect = heroStageEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       animStateRef.current.pointerX = ((clientX - rect.left) / rect.width) * 2 - 1;
       animStateRef.current.pointerY = -(((clientY - rect.top) / rect.height) * 2 - 1);
     };
+
+    let touchMode: 'undecided' | 'orbit' | 'scroll' = 'undecided';
+    let touchStartX = 0;
+    let touchStartY = 0;
 
     const handleMouseMove = (e: MouseEvent) => {
       updateNormalizedPointer(e.clientX, e.clientY);
@@ -726,26 +730,43 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
     const handleTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
       const touch = e.touches[0];
-      animStateRef.current.isDragging = true;
+      touchMode = 'undecided';
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
       animStateRef.current.prevX = touch.clientX;
       animStateRef.current.prevY = touch.clientY;
       animStateRef.current.velX = 0;
       animStateRef.current.velY = 0;
-      updateNormalizedPointer(touch.clientX, touch.clientY);
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!animStateRef.current.isDragging || e.touches.length !== 1) return;
+      if (e.touches.length !== 1) return;
       const touch = e.touches[0];
+
+      // Determine intent once: horizontal swipe orbits logo, vertical swipe scrolls cleanly
+      if (touchMode === 'undecided') {
+        const totalDx = Math.abs(touch.clientX - touchStartX);
+        const totalDy = Math.abs(touch.clientY - touchStartY);
+        if (totalDx < 6 && totalDy < 6) return;
+        touchMode = totalDx > totalDy * 1.15 ? 'orbit' : 'scroll';
+        if (touchMode === 'orbit') {
+          animStateRef.current.isDragging = true;
+          animStateRef.current.prevX = touch.clientX;
+          animStateRef.current.prevY = touch.clientY;
+        }
+      }
+
+      if (touchMode !== 'orbit' || !animStateRef.current.isDragging) return;
+
       const dx = touch.clientX - animStateRef.current.prevX;
       const dy = touch.clientY - animStateRef.current.prevY;
       const stepY = dx * 0.011;
-      const stepX = dy * 0.008;
+      const stepX = dy * 0.006;
       animStateRef.current.dragRotY += stepY;
       animStateRef.current.dragRotX = THREE.MathUtils.clamp(
         animStateRef.current.dragRotX + stepX,
-        -Math.PI * 0.45,
-        Math.PI * 0.45
+        -Math.PI * 0.4,
+        Math.PI * 0.4
       );
       animStateRef.current.velY = stepY;
       animStateRef.current.velX = stepX;
@@ -754,143 +775,209 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
     };
 
     const handleTouchEnd = () => {
+      touchMode = 'undecided';
       animStateRef.current.isDragging = false;
     };
 
-    const handleResize = () => {
-      const rect = heroStageEl.getBoundingClientRect();
-      const w = Math.max(1, rect.width);
-      const h = Math.max(1, rect.height);
-      const aspect = w / h;
-      camera.aspect = aspect;
-      camera.position.z = computeCameraZ(aspect);
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    // 7. GPU-Composited Scroll Docking State (zero WebGL buffer reallocation during scroll)
+    let frameId = 0;
+    let disposed = false;
+    let isDocked = false;
+    let targetRawP = 0;
+    let smoothP = 0;
+    let cachedDocTop = 0;
+    let cachedStageLeft = 0;
+    let cachedStageW = initW;
+    let cachedStageH = initH;
+    let cachedTargetCx = 44;
+    let cachedTargetCy = 32;
+    let cachedTargetSize = 40;
+    let cachedLogoPixelH = 180;
+    let lastViewportW = window.innerWidth;
+    const LOGO_WORLD_HEIGHT = 2.28;
+    const clock = new THREE.Clock();
+
+    const measureStageAndTarget = (forceResizeRenderer: boolean) => {
+      const heroRect = heroStageEl.getBoundingClientRect();
+      const scrollY = window.scrollY;
+      cachedDocTop = heroRect.top + scrollY;
+      cachedStageLeft = heroRect.left;
+      cachedStageW = Math.max(1, heroRect.width);
+      cachedStageH = Math.max(1, heroRect.height);
+
+      // Update fixed WebGL box size ONLY on initial mount or actual width/orientation change
+      if (forceResizeRenderer) {
+        portalBoxEl.style.width = `${cachedStageW}px`;
+        portalBoxEl.style.height = `${cachedStageH}px`;
+        const aspect = cachedStageW / cachedStageH;
+        const camZ = computeCameraZ(aspect);
+        camera.aspect = aspect;
+        camera.position.z = camZ;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(cachedStageW, cachedStageH, true);
+
+        // Compute rendered logo height in screen pixels at scale=1 for exact handoff match
+        const visibleWorldH = 2 * camZ * Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2));
+        cachedLogoPixelH = Math.max(1, (LOGO_WORLD_HEIGHT / visibleWorldH) * cachedStageH);
+      }
+
+      const navEl = navEmblemLatestRef.current?.current;
+      if (navEl) {
+        const navRect = navEl.getBoundingClientRect();
+        if (navRect.width > 0 && navRect.height > 0) {
+          cachedTargetSize = navRect.width;
+          cachedTargetCx = navRect.left + navRect.width / 2;
+          cachedTargetCy = navRect.top + navRect.height / 2;
+        }
+      }
     };
 
+    const computeRawScrollProgress = () => {
+      const scrollY = window.scrollY;
+      const startScroll = Math.max(12, cachedDocTop - 210);
+      const travelDist = Math.max(240, cachedStageH * 0.9);
+      return THREE.MathUtils.clamp((scrollY - startScroll) / travelDist, 0, 1);
+    };
+
+    const applyDockTransform = (p: number) => {
+      const eased = smoothstep(0, 1, p);
+      const scrollY = window.scrollY;
+
+      // Current visual center of the hero stage without forced layout reflow
+      const heroCx = cachedStageLeft + cachedStageW / 2;
+      const heroCy = cachedDocTop - scrollY + cachedStageH / 2;
+
+      // Interpolate center smoothly along straight arc to navbar emblem center
+      const cx = THREE.MathUtils.lerp(heroCx, cachedTargetCx, eased);
+      const cy = THREE.MathUtils.lerp(heroCy, cachedTargetCy, eased);
+
+      // Exponential scale interpolation keeps perceived shrink speed silky and uniform
+      const endScale = THREE.MathUtils.clamp(
+        (cachedTargetSize * 0.9) / Math.max(1, cachedLogoPixelH),
+        0.08,
+        0.48
+      );
+      const scale = Math.exp(THREE.MathUtils.lerp(0, Math.log(endScale), eased));
+
+      // Single pure GPU-composited transform (never resizes canvas or triggers layout reflow)
+      const tx = cx - cachedStageW / 2;
+      const ty = cy - cachedStageH / 2;
+      portalBoxEl.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+
+      // Fade out obsidian backdrop cleanly on scroll
+      const bgFade = 1 - smoothstep(0.04, 0.62, p);
+      if (backdropRef.current) {
+        backdropRef.current.style.opacity = bgFade.toFixed(3);
+      }
+
+      // Fade stage dust, ground shadow & additive star flares out well before reaching light navbar
+      const envFade = 1 - smoothstep(0.04, 0.45, p);
+      const glowFade = 1 - smoothstep(0.18, 0.72, p);
+      particleMaterial.opacity = 0.65 * envFade;
+      groundShadowMat.opacity = 0.72 * envFade;
+      stageEnvGroup.visible = envFade > 0.01;
+      haloMat.opacity = 0.92 * glowFade;
+      starHaloSprite.visible = glowFade > 0.01;
+      starFlareSprite.visible = glowFade > 0.01;
+      sparkLayerA.pts.visible = glowFade > 0.01;
+      sparkLayerB.pts.visible = glowFade > 0.01;
+
+      // Cross-fade 3D WebGL logo seamlessly into crisp 2D navbar PNG emblem
+      const portalOpacity = 1 - smoothstep(0.84, 0.985, p);
+      const navOpacity = smoothstep(0.8, 0.95, p);
+      portalBoxEl.style.opacity = portalOpacity.toFixed(3);
+      portalBoxEl.style.visibility = portalOpacity <= 0.002 ? 'hidden' : 'visible';
+
+      const navEl = navEmblemLatestRef.current?.current;
+      if (navEl) {
+        navEl.style.opacity = navOpacity.toFixed(3);
+      }
+    };
+
+    const wakeLoopIfNeeded = () => {
+      if (disposed) return;
+      if (isDocked && targetRawP < 0.995) {
+        isDocked = false;
+        portalBoxEl.style.visibility = 'visible';
+        clock.getDelta();
+        renderTick();
+      }
+    };
+
+    const handleScrollDock = () => {
+      targetRawP = computeRawScrollProgress();
+      // Keep transform tracking live during rapid scroll while loop stays active
+      if (!isDocked) {
+        applyDockTransform(smoothP);
+      }
+      wakeLoopIfNeeded();
+    };
+
+    const handleWindowResize = () => {
+      const nextW = window.innerWidth;
+      // Ignore mobile browser URL-bar height-only changes that cause mid-scroll teleport jumps
+      if (Math.abs(nextW - lastViewportW) < 2) {
+        const navEl = navEmblemLatestRef.current?.current;
+        if (navEl) {
+          const navRect = navEl.getBoundingClientRect();
+          if (navRect.width > 0 && navRect.height > 0) {
+            cachedTargetSize = navRect.width;
+            cachedTargetCx = navRect.left + navRect.width / 2;
+            cachedTargetCy = navRect.top + navRect.height / 2;
+          }
+        }
+        return;
+      }
+      lastViewportW = nextW;
+      measureStageAndTarget(true);
+      targetRawP = computeRawScrollProgress();
+      smoothP = targetRawP;
+      applyDockTransform(smoothP);
+      wakeLoopIfNeeded();
+    };
+
+    measureStageAndTarget(true);
+    targetRawP = computeRawScrollProgress();
+    smoothP = targetRawP;
+    applyDockTransform(smoothP);
+
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (disposed) return;
+        measureStageAndTarget(true);
+        targetRawP = computeRawScrollProgress();
+        smoothP = targetRawP;
+        applyDockTransform(smoothP);
+      });
+    }
+
     const resizeObserver =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            const rect = heroStageEl.getBoundingClientRect();
+            if (
+              Math.abs(rect.width - cachedStageW) > 2 ||
+              Math.abs(rect.height - cachedStageH) > 2
+            ) {
+              measureStageAndTarget(true);
+              targetRawP = computeRawScrollProgress();
+              smoothP = targetRawP;
+              applyDockTransform(smoothP);
+            }
+          })
+        : null;
     resizeObserver?.observe(heroStageEl);
 
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('scroll', handleScrollDock, { passive: true });
+    window.addEventListener('resize', handleWindowResize, { passive: true });
     heroStageEl.addEventListener('mousemove', handleMouseMove);
     heroStageEl.addEventListener('mousedown', handleMouseDown);
     window.addEventListener('mouseup', handleMouseUp);
     heroStageEl.addEventListener('touchstart', handleTouchStart, { passive: true });
     heroStageEl.addEventListener('touchmove', handleTouchMove, { passive: true });
-    heroStageEl.addEventListener('touchend', handleTouchEnd);
-
-    // 7. Scroll-Responsive Docking State & Continuous Animation Loop
-    let frameId = 0;
-    let disposed = false;
-    let scrollProgress = 0;
-    let isDocked = false;
-    let cachedDocTop = 0;
-    let cachedBaseHeight = initH;
-    let lastBoxW = 0;
-    let lastBoxH = 0;
-    const clock = new THREE.Clock();
-
-    const measureBaseGeometry = () => {
-      const rect = heroStageEl.getBoundingClientRect();
-      cachedDocTop = rect.top + window.scrollY;
-      cachedBaseHeight =
-        window.innerWidth >= 768 ? 470 : window.innerWidth >= 640 ? 420 : 380;
-    };
-    measureBaseGeometry();
-
-    const updateDockTransform = () => {
-      const scrollY = window.scrollY;
-      const startScroll = Math.max(20, cachedDocTop - 260);
-      const travelDist = Math.max(260, cachedBaseHeight * 0.92);
-      const rawP = THREE.MathUtils.clamp((scrollY - startScroll) / travelDist, 0, 1);
-      scrollProgress = rawP;
-
-      const eased = smoothstep(0, 1, rawP);
-      const heroRect = heroStageEl.getBoundingClientRect();
-      const navEl = navEmblemLatestRef.current?.current;
-      const navRect = navEl?.getBoundingClientRect();
-
-      // Target navbar emblem slot (top-left beside LAMPAYA wordmark)
-      const targetSize = navRect && navRect.width > 0 ? Math.max(28, navRect.width) : 40;
-      const targetCx = navRect && navRect.width > 0 ? navRect.left + navRect.width / 2 : 44;
-      const targetCy = navRect && navRect.height > 0 ? navRect.top + navRect.height / 2 : 32;
-
-      // Hero center anchor
-      const heroCx = heroRect.left + heroRect.width / 2;
-      const heroCy = heroRect.top + Math.max(targetSize, heroRect.height) / 2;
-
-      // Interpolate floating container box size & center smoothly
-      const startW = Math.max(1, heroRect.width);
-      const startH = Math.max(1, cachedBaseHeight);
-      const boxW = THREE.MathUtils.lerp(startW, targetSize * 2.1, eased);
-      const boxH = THREE.MathUtils.lerp(startH, targetSize * 2.1, eased);
-      const cx = THREE.MathUtils.lerp(heroCx, targetCx, eased);
-      const cy = THREE.MathUtils.lerp(heroCy, targetCy, eased);
-
-      // Update floating portal box position & size (GPU transform)
-      portalBoxEl.style.width = `${boxW}px`;
-      portalBoxEl.style.height = `${boxH}px`;
-      portalBoxEl.style.transform = `translate3d(${cx - boxW / 2}px, ${cy - boxH / 2}px, 0)`;
-
-      // Keep renderer matching current container dimensions
-      if (Math.abs(boxW - lastBoxW) > 1.5 || Math.abs(boxH - lastBoxH) > 1.5) {
-        lastBoxW = boxW;
-        lastBoxH = boxH;
-        const aspect = boxW / Math.max(1, boxH);
-        camera.aspect = aspect;
-        camera.position.z = computeCameraZ(aspect);
-        camera.updateProjectionMatrix();
-        renderer.setSize(boxW, boxH, false);
-      }
-
-      // Scale 3D logo mesh down smoothly as it travels to navbar slot
-      const targetScale = (targetSize / Math.max(1, boxH)) * 1.48;
-      const logoScale = THREE.MathUtils.lerp(1.0, THREE.MathUtils.clamp(targetScale, 0.42, 0.85), eased);
-      masterGroup.scale.setScalar(logoScale);
-
-      // Fade out obsidian backdrop cleanly on scroll
-      const bgFade = 1 - smoothstep(0.06, 0.65, rawP);
-      if (backdropRef.current) {
-        backdropRef.current.style.opacity = String(bgFade);
-      }
-
-      // Fade stage environment particles & ground shadow out as logo flies into navbar
-      particleMaterial.opacity = 0.65 * (1 - smoothstep(0.05, 0.45, rawP));
-      groundShadowMat.opacity = 0.72 * (1 - smoothstep(0.05, 0.4, rawP));
-      stageEnvGroup.visible = rawP < 0.55;
-
-      // Cross-fade 3D WebGL logo seamlessly into crisp 2D navbar PNG emblem
-      const handoff = smoothstep(0.84, 1.0, rawP);
-      portalBoxEl.style.opacity = String(1 - handoff);
-      if (navEl) {
-        navEl.style.opacity = String(handoff);
-      }
-
-      const nowDocked = rawP >= 0.995;
-      if (nowDocked !== isDocked) {
-        isDocked = nowDocked;
-        if (!isDocked && !disposed) {
-          clock.getDelta();
-          renderTick();
-        }
-      }
-    };
-
-    const handleScrollDock = () => {
-      updateDockTransform();
-    };
-
-    const handleDockResize = () => {
-      measureBaseGeometry();
-      updateDockTransform();
-    };
-
-    window.addEventListener('scroll', handleScrollDock, { passive: true });
-    window.addEventListener('resize', handleDockResize);
-    // Initial dock sync
-    updateDockTransform();
+    heroStageEl.addEventListener('touchend', handleTouchEnd, { passive: true });
+    heroStageEl.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
     function afterDraw(cb: () => void) {
       try {
@@ -931,13 +1018,27 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
 
     const renderTick = () => {
       if (disposed) return;
-      updateDockTransform();
-      if (isDocked) return;
 
       const delta = Math.min(clock.getDelta(), 0.05);
       const time = clock.getElapsedTime();
       const st = animStateRef.current;
-      const motionWeight = 1 - smoothstep(0.05, 0.78, scrollProgress);
+
+      // Refresh target scroll progress & apply responsive smoothing (eliminates wheel/touch jitter)
+      targetRawP = computeRawScrollProgress();
+      smoothP = THREE.MathUtils.damp(smoothP, targetRawP, 18, delta);
+      if (Math.abs(smoothP - targetRawP) < 0.001) {
+        smoothP = targetRawP;
+      }
+
+      // Snap cleanly when fully docked to free GPU while keeping navbar emblem solid
+      if (targetRawP >= 0.999 && smoothP >= 0.995) {
+        smoothP = 1;
+        applyDockTransform(1);
+        isDocked = true;
+        return;
+      }
+
+      const motionWeight = 1 - smoothstep(0.05, 0.68, smoothP);
 
       if (!st.isDragging && !st.reducedMotion) {
         if (motionWeight > 0.05) {
@@ -953,6 +1054,9 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
         st.velX *= 0.92;
       }
 
+      // Keep rotation smoothly facing forward (nearest 2π turn!) so it aligns cleanly with the 2D emblem
+      const rawSpinY = st.autoRotY + st.dragRotY;
+      const nearestFrontY = Math.round(rawSpinY / (Math.PI * 2)) * Math.PI * 2;
       const pointerTiltX = st.reducedMotion ? 0 : -st.pointerY * 0.16 * motionWeight;
       const pointerTiltY = st.reducedMotion ? 0 : st.pointerX * 0.2 * motionWeight;
       const subtlePitchWave = st.reducedMotion
@@ -960,14 +1064,15 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
         : Math.sin(time * 0.8) * 0.08 * motionWeight;
 
       const targetRotX = (subtlePitchWave + pointerTiltX + st.dragRotX) * motionWeight;
-      const targetRotY = (st.autoRotY + st.dragRotY + pointerTiltY) * motionWeight;
+      const targetRotY = THREE.MathUtils.lerp(nearestFrontY, rawSpinY + pointerTiltY, motionWeight);
 
       if (st.reducedMotion) {
         masterGroup.rotation.x = st.dragRotX * motionWeight;
-        masterGroup.rotation.y = st.dragRotY * motionWeight;
+        masterGroup.rotation.y = targetRotY;
       } else {
-        masterGroup.rotation.x = THREE.MathUtils.damp(masterGroup.rotation.x, targetRotX, 6.5, delta);
-        masterGroup.rotation.y = THREE.MathUtils.damp(masterGroup.rotation.y, targetRotY, 6.8, delta);
+        const rotLambda = THREE.MathUtils.lerp(12, 6.5, motionWeight);
+        masterGroup.rotation.x = THREE.MathUtils.damp(masterGroup.rotation.x, targetRotX, rotLambda, delta);
+        masterGroup.rotation.y = THREE.MathUtils.damp(masterGroup.rotation.y, targetRotY, rotLambda, delta);
       }
 
       logoGroup.position.y = st.reducedMotion
@@ -980,8 +1085,9 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
           0.24 * Math.sin(time * 3.8) +
           0.14 * Math.sin(time * 8.7 + 1.2);
 
-      starCapMat.emissiveIntensity = 0.88 * naturalTwinkle;
-      starLight.intensity = 2.6 * naturalTwinkle;
+      const glowFade = 1 - smoothstep(0.18, 0.72, smoothP);
+      starCapMat.emissiveIntensity = 0.88 * naturalTwinkle * Math.max(0.45, glowFade);
+      starLight.intensity = 2.6 * naturalTwinkle * glowFade;
 
       const haloScale = st.reducedMotion ? 1.42 : 1.45 + 0.18 * Math.sin(time * 3.1);
       starHaloSprite.scale.set(haloScale, haloScale, 1);
@@ -990,18 +1096,17 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
         ? 1.45
         : 1.55 + 0.35 * Math.sin(time * 4.4 + 0.6);
       starFlareSprite.scale.set(flareScale, flareScale, 1);
-      flareMat.opacity = Math.min(
-        1,
-        0.7 + (st.reducedMotion ? 0.15 : 0.28 * Math.sin(time * 5.2))
-      );
+      flareMat.opacity =
+        glowFade *
+        Math.min(1, 0.7 + (st.reducedMotion ? 0.15 : 0.28 * Math.sin(time * 5.2)));
       flareMat.rotation = st.reducedMotion ? 0 : Math.sin(time * 0.6) * 0.12;
 
-      sparkLayerA.mat.opacity = st.reducedMotion
-        ? 0.6
-        : 0.42 + 0.55 * (0.5 + 0.5 * Math.sin(time * 4.6));
-      sparkLayerB.mat.opacity = st.reducedMotion
-        ? 0.5
-        : 0.35 + 0.6 * (0.5 + 0.5 * Math.cos(time * 6.3 + 1.4));
+      sparkLayerA.mat.opacity =
+        glowFade *
+        (st.reducedMotion ? 0.6 : 0.42 + 0.55 * (0.5 + 0.5 * Math.sin(time * 4.6)));
+      sparkLayerB.mat.opacity =
+        glowFade *
+        (st.reducedMotion ? 0.5 : 0.35 + 0.6 * (0.5 + 0.5 * Math.cos(time * 6.3 + 1.4)));
       if (!st.reducedMotion) {
         sparkLayerA.pts.rotation.z = time * 0.12;
         sparkLayerB.pts.rotation.z = -time * 0.16;
@@ -1009,6 +1114,7 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
         particleCloud.rotation.x = Math.sin(time * 0.2) * 0.08;
       }
 
+      applyDockTransform(smoothP);
       renderer.render(scene, camera);
       scheduleNextFrame();
     };
@@ -1021,14 +1127,14 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       motionQuery.removeEventListener('change', handleMotionChange);
       resizeObserver?.disconnect();
       window.removeEventListener('scroll', handleScrollDock);
-      window.removeEventListener('resize', handleDockResize);
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', handleWindowResize);
       heroStageEl.removeEventListener('mousemove', handleMouseMove);
       heroStageEl.removeEventListener('mousedown', handleMouseDown);
       window.removeEventListener('mouseup', handleMouseUp);
       heroStageEl.removeEventListener('touchstart', handleTouchStart);
       heroStageEl.removeEventListener('touchmove', handleTouchMove);
       heroStageEl.removeEventListener('touchend', handleTouchEnd);
+      heroStageEl.removeEventListener('touchcancel', handleTouchEnd);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
@@ -1091,26 +1197,26 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       <div
         id="hero-3d-stage"
         ref={heroStageRef}
-        className="relative w-full h-[380px] sm:h-[420px] md:h-[470px] rounded-3xl overflow-hidden select-none cursor-grab active:cursor-grabbing"
+        className="relative w-full h-[380px] sm:h-[420px] md:h-[470px] rounded-3xl overflow-hidden select-none cursor-grab active:cursor-grabbing touch-pan-y"
         aria-label="Interactive 3D LAMPAYA Logo"
       >
-        {/* Obsidian Backdrop Layer (fades cleanly as logo docks into navbar) */}
+        {/* Obsidian Backdrop Layer (fades cleanly via JS opacity with no conflicting CSS transition) */}
         <div
           ref={backdropRef}
-          className="absolute inset-0 rounded-3xl bg-[#101010] border border-[#fbc04e]/20 shadow-2xl pointer-events-none transition-opacity duration-100"
+          className="absolute inset-0 rounded-3xl bg-[#101010] border border-[#fbc04e]/20 shadow-2xl pointer-events-none will-change-[opacity]"
           aria-hidden="true"
         >
           <div className="absolute inset-0 rounded-3xl bg-radial from-[#5e3701]/25 via-[#101010]/40 to-[#101010]" />
         </div>
       </div>
 
-      {/* Scroll-Responsive Fixed WebGL Layer (flies smoothly from hero stage to navbar emblem slot) */}
+      {/* Scroll-Responsive Fixed WebGL Layer (pure GPU transform/scale from hero stage to navbar emblem slot) */}
       {portalMounted &&
         createPortal(
           <div
             ref={portalBoxRef}
-            className="fixed top-0 left-0 z-[55] pointer-events-none will-change-transform"
-            style={{ width: 0, height: 0, opacity: 1 }}
+            className="fixed top-0 left-0 z-[55] pointer-events-none origin-center will-change-transform"
+            style={{ width: 0, height: 0, opacity: 1, backfaceVisibility: 'hidden' }}
             aria-hidden="true"
           >
             <div ref={mountRef} className="w-full h-full" />

@@ -32,6 +32,7 @@ import consultationImg from '../../assets/images/lampaya_business_consultation_1
 
 export type AppRoute =
   | '/'
+  | '/about'
   | '/explore'
   | '/customised-bottles'
   | '/login'

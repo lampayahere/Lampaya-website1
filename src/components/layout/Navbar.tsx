@@ -83,7 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Zone 2: Clean single-line nav links */}
-          <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] xl:text-sm font-medium text-slate-600 dark:text-slate-300">
             <button
               type="button"
               onClick={() => handleLinkClick('/explore')}
@@ -95,15 +95,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleLinkClick('/customised-bottles')}
-              className={`hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                currentRoute === '/customised-bottles' ? 'text-orange-600 dark:text-orange-400 font-bold' : ''
-              }`}
-            >
-              Custom Bottles
-            </button>
-            <button
-              type="button"
               onClick={() => handleLinkClick('/', 'portfolio')}
               className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -111,17 +102,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleLinkClick('/', 'conversations')}
-              className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => handleLinkClick('/about')}
+              className={`hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                currentRoute === '/about' ? 'text-orange-600 dark:text-orange-400 font-bold' : ''
+              }`}
             >
-              Conversations
-            </button>
-            <button
-              type="button"
-              onClick={() => handleLinkClick('/', 'presence')}
-              className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Pan-India
+              About Us
             </button>
             <button
               type="button"
@@ -221,6 +207,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Home
+          </button>
+          <button
+            type="button"
+            onClick={() => handleLinkClick('/about')}
+            className={`block w-full text-left text-sm font-semibold py-1 ${
+              currentRoute === '/about' ? 'text-orange-600 dark:text-orange-400' : 'text-slate-800 dark:text-slate-100'
+            }`}
+          >
+            About Us
           </button>
           <button
             type="button"

@@ -87,6 +87,7 @@ export interface ConsultationSubmission extends ConsultationFormState {
   status: BookingStatus;
   adminNotes: string;
   notificationMessage?: string;
+  emailDispatched?: boolean;
 }
 
 export interface ConversationEpisode {

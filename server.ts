@@ -13,6 +13,12 @@ import {
   type OrderNotificationPayload,
   type OrderStatusNotificationPayload,
 } from './server/emailNotifier.ts';
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  injectSeoIntoHtml,
+  resolveSiteOrigin,
+} from './server/seo.ts';
 
 dotenv.config();
 
@@ -502,12 +508,14 @@ async function createServer() {
       phone: cleanStr(body.phone, 20),
       service,
       businessLocation: cleanStr(body.businessLocation, 250),
+      placeName: cleanStr(body.placeName, 140),
       city: cleanStr(body.city, 80),
       state: cleanStr(body.state, 80),
       pinCode: cleanStr(body.pinCode, 10),
       latitude: hasCoords ? lat : undefined,
       longitude: hasCoords ? lng : undefined,
       hasCoordinates: hasCoords,
+      locationSource: body.locationSource === 'geolocation' ? 'geolocation' : 'manual',
       preferredDate: cleanStr(body.preferredDate, 10),
       preferredTime: cleanStr(body.preferredTime, 5),
       projectDescription: cleanMultilineStr(body.projectDescription, 1500),
@@ -522,6 +530,17 @@ async function createServer() {
     });
   });
 
+  // Search Engine Crawlability: dynamic robots.txt and sitemap.xml
+  app.get('/robots.txt', (req, res) => {
+    const origin = resolveSiteOrigin(req);
+    res.type('text/plain; charset=utf-8').send(buildRobotsTxt(origin));
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    const origin = resolveSiteOrigin(req);
+    res.type('application/xml; charset=utf-8').send(buildSitemapXml(origin));
+  });
+
   // Return JSON 404 for unknown API paths so they never fall through to the SPA HTML shell
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
@@ -529,9 +548,19 @@ async function createServer() {
 
   if (IS_PROD) {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    const distIndexPath = path.join(distPath, 'index.html');
+    let cachedDistHtml = '';
+    try {
+      cachedDistHtml = fs.readFileSync(distIndexPath, 'utf8');
+    } catch {
+      cachedDistHtml = '';
+    }
+
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', (req, res) => {
+      const html = cachedDistHtml || fs.readFileSync(distIndexPath, 'utf8');
+      const origin = resolveSiteOrigin(req);
+      res.type('text/html; charset=utf-8').send(injectSeoIntoHtml(html, origin, req.path));
     });
   } else {
     const { createServer: createViteServer } = await import('vite');
@@ -539,6 +568,22 @@ async function createServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    app.get(
+      ['/', '/about', '/about-us', '/explore', '/order-now', '/customised-bottles', '/login', '/register', '/dashboard'],
+      async (req, res, next) => {
+        try {
+          const indexPath = path.resolve(__dirname, 'index.html');
+          const rawHtml = fs.readFileSync(indexPath, 'utf8');
+          const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+          const origin = resolveSiteOrigin(req);
+          res.type('text/html; charset=utf-8').send(injectSeoIntoHtml(transformed, origin, req.path));
+        } catch (err) {
+          next(err);
+        }
+      }
+    );
+
     app.use(vite.middlewares);
   }
 

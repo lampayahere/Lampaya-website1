@@ -101,6 +101,7 @@ export async function submitConsultationBooking(
   }
 
   let notificationMessage = 'Consultation request recorded in LAMPAYA database.';
+  let emailDispatched = false;
   try {
     const notifyRes = await fetch('/api/notifications/booking', {
       method: 'POST',
@@ -108,8 +109,12 @@ export async function submitConsultationBooking(
       body: JSON.stringify(payload),
     });
     if (notifyRes.ok) {
-      const data = (await notifyRes.json()) as { message?: string };
+      const data = (await notifyRes.json()) as {
+        message?: string;
+        emailDispatched?: boolean;
+      };
       if (data.message) notificationMessage = data.message;
+      emailDispatched = Boolean(data.emailDispatched);
     }
   } catch {
     // Non-fatal
@@ -123,6 +128,7 @@ export async function submitConsultationBooking(
     status: 'pending',
     adminNotes: '',
     notificationMessage,
+    emailDispatched,
   };
 }
 

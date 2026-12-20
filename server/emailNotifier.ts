@@ -41,12 +41,14 @@ export interface BookingNotificationPayload {
   phone: string;
   service: string;
   businessLocation: string;
+  placeName?: string;
   city?: string;
   state?: string;
   pinCode?: string;
   latitude?: number;
   longitude?: number;
   hasCoordinates?: boolean;
+  locationSource?: 'geolocation' | 'manual';
   preferredDate: string;
   preferredTime: string;
   projectDescription: string;
@@ -66,6 +68,7 @@ interface SmtpConfig {
   pass: string;
   from: string;
   adminEmail: string;
+  servicesEmail: string;
 }
 
 let cachedTransporter: Transporter | null = null;
@@ -85,6 +88,9 @@ function readSmtpConfig(): SmtpConfig | null {
   }
 
   const port = Number(process.env.SMTP_PORT || 587);
+  const rawServicesEmail = (
+    process.env.CONSULTATION_NOTIFICATION_EMAIL || 'lampaya.services@gmail.com'
+  ).trim();
   return {
     host,
     port: Number.isFinite(port) && port > 0 ? port : 587,
@@ -93,6 +99,9 @@ function readSmtpConfig(): SmtpConfig | null {
     pass,
     from: (process.env.SMTP_FROM || 'LAMPAYA <lampayaofficial@gmail.com>').trim(),
     adminEmail: (process.env.ADMIN_NOTIFICATION_EMAIL || 'lampaya.admin@gmail.com').trim(),
+    servicesEmail: isValidEmailAddress(rawServicesEmail)
+      ? rawServicesEmail
+      : 'lampaya.services@gmail.com',
   };
 }
 
@@ -320,6 +329,55 @@ export async function notifyOrderStatusChanged(
   }
 }
 
+function formatCurrentIstTimestamp(): string {
+  try {
+    const formatted = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(new Date());
+    return `${formatted} IST`;
+  } catch {
+    return `${new Date().toISOString()} UTC`;
+  }
+}
+
+function buildBookingTableRow(label: string, valueHtml: string, isLast = false): string {
+  const borderStyle = isLast ? '' : 'border-bottom: 1px solid #e2e8f0;';
+  return `
+    <tr>
+      <td style="padding: 9px 12px; width: 36%; color: #64748b; font-size: 13px; vertical-align: top; ${borderStyle}">${escapeHtml(label)}</td>
+      <td style="padding: 9px 12px; color: #0f172a; font-size: 13px; font-weight: 500; vertical-align: top; ${borderStyle}">${valueHtml}</td>
+    </tr>
+  `;
+}
+
+function buildBookingSectionHeader(indexLabel: string, title: string): string {
+  return `
+    <div style="margin: 22px 0 8px 0; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #ea580c;">
+      ${escapeHtml(indexLabel)} · ${escapeHtml(title)}
+    </div>
+  `;
+}
+
+function buildSafeTelHref(phone: string): string | null {
+  const cleaned = String(phone || '').replace(/[^\d+]/g, '');
+  if (cleaned.replace(/\D/g, '').length < 8) return null;
+  return `tel:${cleaned}`;
+}
+
+function buildSafeWhatsAppHref(phone: string, bookingId: string, fullName: string, service: string): string | null {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 10) return null;
+  const waNumber = digits.length === 10 ? `91${digits}` : digits;
+  const text = `Hello ${fullName}, thank you for booking a LAMPAYA consultation (${bookingId}) for ${service}.`;
+  return `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
+}
+
 export async function notifyNewBooking(
   booking: BookingNotificationPayload
 ): Promise<EmailDispatchResult> {
@@ -328,7 +386,7 @@ export async function notifyNewBooking(
     return {
       active: false,
       emailDispatched: false,
-      message: 'Booking saved in database. Optional email notifications are inactive until SMTP credentials are configured.',
+      message: 'Booking saved in database. Automated SMTP delivery to lampaya.services@gmail.com is inactive until SMTP credentials are configured.',
     };
   }
 
@@ -340,44 +398,156 @@ export async function notifyNewBooking(
     };
   }
 
-  const mapsUrl =
-    booking.hasCoordinates && Number.isFinite(booking.latitude) && Number.isFinite(booking.longitude)
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${Number(booking.latitude)},${Number(booking.longitude)}`)}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.businessLocation || '')}`;
+  const submittedAtIst = formatCurrentIstTimestamp();
+  const hasCoords =
+    Boolean(booking.hasCoordinates) &&
+    Number.isFinite(booking.latitude) &&
+    Number.isFinite(booking.longitude);
+  const coordsLabel = hasCoords
+    ? `${Number(booking.latitude).toFixed(6)}, ${Number(booking.longitude).toFixed(6)}`
+    : '';
+  const mapsUrl = hasCoords
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${Number(booking.latitude)},${Number(booking.longitude)}`)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.businessLocation || '')}`;
+  const locationSourceLabel =
+    booking.locationSource === 'geolocation' ? 'GPS Coordinates (Auto-detected)' : 'Manual Address Entry';
+  const cityStatePin = [booking.city, booking.state, booking.pinCode].filter(Boolean).join(', ');
+  const telHref = buildSafeTelHref(booking.phone);
+  const waHref = buildSafeWhatsAppHref(booking.phone, booking.bookingId, booking.fullName, booking.service);
+  const clientNameLine = booking.brandName
+    ? `${booking.fullName} — ${booking.brandName}`
+    : booking.fullName;
 
-  const bookingBody = `
-    <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
-      <tr><td style="padding: 6px 0; color: #64748b;">Booking Ref</td><td style="padding: 6px 0; font-weight: 700;">${escapeHtml(booking.bookingId)}</td></tr>
-      <tr><td style="padding: 6px 0; color: #64748b;">Client</td><td style="padding: 6px 0;">${escapeHtml(booking.fullName)}${booking.brandName ? ` (${escapeHtml(booking.brandName)})` : ''}</td></tr>
-      <tr><td style="padding: 6px 0; color: #64748b;">Service</td><td style="padding: 6px 0; font-weight: 600;">${escapeHtml(booking.service)}</td></tr>
-      <tr><td style="padding: 6px 0; color: #64748b;">Preferred IST Slot</td><td style="padding: 6px 0; font-weight: 700;">${escapeHtml(booking.preferredDate)} at ${escapeHtml(booking.preferredTime)} IST</td></tr>
-      <tr><td style="padding: 6px 0; color: #64748b;">Location</td><td style="padding: 6px 0;">${escapeHtml(booking.businessLocation)}</td></tr>
+  const companyEmailHtml = `
+    <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;">
+      <table style="width: 100%; border-collapse: collapse;">
+        <tr>
+          <td style="vertical-align: top;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9a3412;">Consultation Reference</div>
+            <div style="font-size: 18px; font-weight: 800; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px;">${escapeHtml(booking.bookingId)}</div>
+          </td>
+          <td style="text-align: right; vertical-align: top;">
+            <span style="display: inline-block; padding: 5px 11px; background: #0f172a; color: #fbbf24; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Pending Confirmation</span>
+            <div style="font-size: 11px; color: #7c2d12; margin-top: 6px;">Received: ${escapeHtml(submittedAtIst)}</div>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    ${buildBookingSectionHeader('01', 'Client & Contact Details')}
+    <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+      ${buildBookingTableRow('Full Name', `<strong>${escapeHtml(booking.fullName)}</strong>`)}
+      ${buildBookingTableRow('Business / Brand', booking.brandName ? escapeHtml(booking.brandName) : '<span style="color:#94a3b8;">Not provided</span>')}
+      ${buildBookingTableRow('Email Address', `<a href="mailto:${escapeHtml(booking.email)}" style="color: #ea580c; text-decoration: none; font-weight: 600;">${escapeHtml(booking.email)}</a>`)}
+      ${buildBookingTableRow(
+        'Phone / WhatsApp',
+        telHref
+          ? `<a href="${escapeHtml(telHref)}" style="color: #0f172a; text-decoration: none; font-weight: 600;">${escapeHtml(booking.phone)}</a>`
+          : escapeHtml(booking.phone),
+        true
+      )}
     </table>
-    <p><a href="${escapeHtml(mapsUrl)}" style="color: #ea580c; font-weight: 700;">Open Business Location in Google Maps</a></p>
-    <p><strong>Project Brief:</strong> ${escapeHtml(booking.projectDescription)}</p>
+
+    ${buildBookingSectionHeader('02', 'Consultation Request & Schedule')}
+    <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+      ${buildBookingTableRow('Service Requested', `<strong style="color: #ea580c;">${escapeHtml(booking.service)}</strong>`)}
+      ${buildBookingTableRow('Preferred Date', `<strong>${escapeHtml(booking.preferredDate)}</strong>`)}
+      ${buildBookingTableRow('Preferred Time (IST)', `<strong>${escapeHtml(booking.preferredTime)} IST</strong>`, true)}
+    </table>
+
+    ${buildBookingSectionHeader('03', 'Business Location Details')}
+    <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+      ${buildBookingTableRow('Full Address', escapeHtml(booking.businessLocation))}
+      ${booking.placeName ? buildBookingTableRow('Place / Landmark', escapeHtml(booking.placeName)) : ''}
+      ${buildBookingTableRow('City / State / PIN', cityStatePin ? escapeHtml(cityStatePin) : '<span style="color:#94a3b8;">Not specified</span>')}
+      ${buildBookingTableRow('Location Source', escapeHtml(locationSourceLabel), !hasCoords)}
+      ${hasCoords ? buildBookingTableRow('GPS Coordinates', `<span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace;">${escapeHtml(coordsLabel)}</span>`, true) : ''}
+    </table>
+
+    ${buildBookingSectionHeader('04', 'Project Brief & Requirements')}
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #f97316; border-radius: 8px; padding: 14px 16px; font-size: 13px; color: #1e293b; white-space: pre-wrap; line-height: 1.65;">${escapeHtml(booking.projectDescription)}</div>
+
+    <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; margin-bottom: 10px;">Quick Actions for LAMPAYA Team</div>
+      <a href="mailto:${escapeHtml(booking.email)}?subject=${escapeHtml(encodeURIComponent(`Re: LAMPAYA Consultation ${booking.bookingId} — ${booking.service}`))}" style="display: inline-block; margin: 0 8px 8px 0; padding: 9px 14px; background: #0f172a; color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 12px; font-weight: 700;">Reply to Client</a>
+      ${telHref ? `<a href="${escapeHtml(telHref)}" style="display: inline-block; margin: 0 8px 8px 0; padding: 9px 14px; background: #ea580c; color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 12px; font-weight: 700;">Call Client</a>` : ''}
+      ${waHref ? `<a href="${escapeHtml(waHref)}" style="display: inline-block; margin: 0 8px 8px 0; padding: 9px 14px; background: #059669; color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 12px; font-weight: 700;">WhatsApp Client</a>` : ''}
+      <a href="${escapeHtml(mapsUrl)}" style="display: inline-block; margin: 0 0 8px 0; padding: 9px 14px; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; text-decoration: none; border-radius: 8px; font-size: 12px; font-weight: 700;">Open Google Maps</a>
+    </div>
+  `;
+
+  const companyEmailText = [
+    `LAMPAYA — NEW CONSULTATION BOOKING`,
+    `========================================`,
+    `Booking Reference : ${sanitizeHeaderValue(booking.bookingId, 40)}`,
+    `Status            : Pending Confirmation`,
+    `Submitted At      : ${submittedAtIst}`,
+    ``,
+    `01. CLIENT & CONTACT DETAILS`,
+    `----------------------------------------`,
+    `Full Name         : ${sanitizeHeaderValue(booking.fullName, 100)}`,
+    `Business / Brand  : ${sanitizeHeaderValue(booking.brandName || 'Not provided', 120)}`,
+    `Email Address     : ${sanitizeHeaderValue(booking.email, 120)}`,
+    `Phone / WhatsApp  : ${sanitizeHeaderValue(booking.phone, 20)}`,
+    ``,
+    `02. CONSULTATION REQUEST & SCHEDULE`,
+    `----------------------------------------`,
+    `Service Requested : ${sanitizeHeaderValue(booking.service, 100)}`,
+    `Preferred Date    : ${sanitizeHeaderValue(booking.preferredDate, 20)}`,
+    `Preferred Time    : ${sanitizeHeaderValue(booking.preferredTime, 10)} IST`,
+    ``,
+    `03. BUSINESS LOCATION DETAILS`,
+    `----------------------------------------`,
+    `Address           : ${sanitizeHeaderValue(booking.businessLocation, 250)}`,
+    ...(booking.placeName ? [`Place / Landmark  : ${sanitizeHeaderValue(booking.placeName, 140)}`] : []),
+    `City / State / PIN: ${sanitizeHeaderValue(cityStatePin || 'Not specified', 180)}`,
+    `Location Source   : ${locationSourceLabel}`,
+    ...(hasCoords ? [`GPS Coordinates   : ${coordsLabel}`] : []),
+    `Google Maps Link  : ${mapsUrl}`,
+    ``,
+    `04. PROJECT BRIEF & REQUIREMENTS`,
+    `----------------------------------------`,
+    String(booking.projectDescription || '').trim().slice(0, 1500),
+    ``,
+    `Reply directly to this email to respond to ${sanitizeHeaderValue(booking.fullName, 100)}.`,
+  ].join('\n');
+
+  const customerSummaryHtml = `
+    <p>Dear ${escapeHtml(booking.fullName)},</p>
+    <p>Thank you for booking a consultation with <strong>LAMPAYA</strong>. Our team has received your request and will reach out to confirm your slot.</p>
+    <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; margin: 16px 0;">
+      ${buildBookingTableRow('Booking Reference', `<strong>${escapeHtml(booking.bookingId)}</strong>`)}
+      ${buildBookingTableRow('Service Requested', `<strong style="color: #ea580c;">${escapeHtml(booking.service)}</strong>`)}
+      ${buildBookingTableRow('Preferred Slot (IST)', `${escapeHtml(booking.preferredDate)} at ${escapeHtml(booking.preferredTime)} IST`)}
+      ${buildBookingTableRow('Location', escapeHtml(booking.businessLocation), true)}
+    </table>
+    <p style="font-size: 13px; color: #475569;"><strong>Your Project Brief:</strong><br/>${escapeHtml(booking.projectDescription)}</p>
+    <p style="font-size: 13px; color: #64748b;">Need to update your request? Reply to <a href="mailto:${escapeHtml(ctx.config.servicesEmail)}" style="color: #ea580c;">${escapeHtml(ctx.config.servicesEmail)}</a> and mention reference <strong>${escapeHtml(booking.bookingId)}</strong>.</p>
   `;
 
   try {
     await Promise.all([
       ctx.transporter.sendMail({
         from: sanitizeHeaderValue(ctx.config.from),
-        to: sanitizeHeaderValue(ctx.config.adminEmail, 120),
+        to: sanitizeHeaderValue(ctx.config.servicesEmail, 120),
+        replyTo: sanitizeHeaderValue(booking.email, 120),
         subject: sanitizeHeaderValue(
-          `[LAMPAYA Booking] ${booking.bookingId} — ${booking.service} (${booking.fullName})`
+          `[LAMPAYA Consultation] ${booking.service} | ${clientNameLine} | Ref: ${booking.bookingId}`
         ),
-        text: `New booking ${sanitizeHeaderValue(booking.bookingId, 40)} from ${sanitizeHeaderValue(booking.fullName, 100)} for ${sanitizeHeaderValue(booking.service, 100)} on ${sanitizeHeaderValue(booking.preferredDate, 20)} at ${sanitizeHeaderValue(booking.preferredTime, 10)} IST.`,
-        html: wrapBrandedEmail(`New Consultation Booking — ${booking.bookingId}`, bookingBody),
+        text: companyEmailText,
+        html: wrapBrandedEmail(`New Consultation Booking — ${booking.service}`, companyEmailHtml),
       }),
       ctx.transporter.sendMail({
         from: sanitizeHeaderValue(ctx.config.from),
         to: sanitizeHeaderValue(booking.email, 120),
+        replyTo: sanitizeHeaderValue(ctx.config.servicesEmail, 120),
         subject: sanitizeHeaderValue(
           `Consultation Request Received (${booking.bookingId}) — LAMPAYA`
         ),
-        text: `Dear ${sanitizeHeaderValue(booking.fullName, 100)}, we received your LAMPAYA consultation request ${sanitizeHeaderValue(booking.bookingId, 40)} for ${sanitizeHeaderValue(booking.service, 100)}.`,
+        text: `Dear ${sanitizeHeaderValue(booking.fullName, 100)}, we received your LAMPAYA consultation request (${sanitizeHeaderValue(booking.bookingId, 40)}) for ${sanitizeHeaderValue(booking.service, 100)}. Preferred slot: ${sanitizeHeaderValue(booking.preferredDate, 20)} at ${sanitizeHeaderValue(booking.preferredTime, 10)} IST. Our team at ${ctx.config.servicesEmail} will confirm shortly.`,
         html: wrapBrandedEmail(
           `Consultation Received — ${booking.bookingId}`,
-          `<p>Thank you for booking a consultation with <strong>LAMPAYA</strong>. Your preferred slot is pending confirmation from our team.</p>${bookingBody}`
+          customerSummaryHtml
         ),
       }),
     ]);
@@ -385,14 +555,14 @@ export async function notifyNewBooking(
     return {
       active: true,
       emailDispatched: true,
-      message: 'Booking emails dispatched to LAMPAYA team and customer.',
+      message: `Consultation details systematically emailed to ${ctx.config.servicesEmail} and confirmation sent to client.`,
     };
   } catch (err) {
     console.error('[emailNotifier] New booking email error:', err);
     return {
       active: true,
       emailDispatched: false,
-      message: 'Booking saved in database, but automated SMTP delivery failed.',
+      message: `Booking saved in database, but automated SMTP delivery to ${ctx.config.servicesEmail} failed.`,
     };
   }
 }

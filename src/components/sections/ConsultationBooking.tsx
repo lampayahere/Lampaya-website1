@@ -359,11 +359,54 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
   };
 
   const emailSubject = submissionSuccess
-    ? encodeURIComponent(`Consultation Request #${submissionSuccess.bookingId} - ${submissionSuccess.service}`)
+    ? encodeURIComponent(
+        `[LAMPAYA Consultation] ${submissionSuccess.service} | ${submissionSuccess.fullName}${
+          submissionSuccess.brandName ? ` (${submissionSuccess.brandName})` : ''
+        } | Ref: ${submissionSuccess.bookingId}`
+      )
     : '';
   const emailBody = submissionSuccess
     ? encodeURIComponent(
-        `Hello LAMPAYA Team,\n\nI submitted a consultation request on your website.\n\nReference: ${submissionSuccess.bookingId}\nName: ${submissionSuccess.fullName}\nBrand: ${submissionSuccess.brandName || 'N/A'}\nLocation: ${submissionSuccess.businessLocation}\nService: ${submissionSuccess.service}\nPreferred Slot (Pending Confirmation): ${submissionSuccess.preferredDate} at ${submissionSuccess.preferredTime} IST\n\nProject Brief:\n${submissionSuccess.projectDescription}`
+        [
+          `LAMPAYA — NEW CONSULTATION BOOKING`,
+          `========================================`,
+          `Booking Reference : ${submissionSuccess.bookingId}`,
+          `Status            : Pending Team Confirmation`,
+          ``,
+          `01. CLIENT & CONTACT DETAILS`,
+          `----------------------------------------`,
+          `Full Name         : ${submissionSuccess.fullName}`,
+          `Business / Brand  : ${submissionSuccess.brandName || 'Not provided'}`,
+          `Email Address     : ${submissionSuccess.email}`,
+          `Phone / WhatsApp  : ${submissionSuccess.phone}`,
+          ``,
+          `02. CONSULTATION REQUEST & SCHEDULE`,
+          `----------------------------------------`,
+          `Service Requested : ${submissionSuccess.service}`,
+          `Preferred Date    : ${submissionSuccess.preferredDate}`,
+          `Preferred Time    : ${submissionSuccess.preferredTime} IST`,
+          ``,
+          `03. BUSINESS LOCATION DETAILS`,
+          `----------------------------------------`,
+          `Address           : ${submissionSuccess.businessLocation}`,
+          `City / State / PIN: ${
+            [submissionSuccess.city, submissionSuccess.state, submissionSuccess.pinCode]
+              .filter(Boolean)
+              .join(', ') || 'Not specified'
+          }`,
+          ...(submissionSuccess.hasCoordinates
+            ? [
+                `GPS Coordinates   : ${submissionSuccess.latitude}, ${submissionSuccess.longitude}`,
+                `Google Maps Link  : https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                  `${submissionSuccess.latitude},${submissionSuccess.longitude}`
+                )}`,
+              ]
+            : []),
+          ``,
+          `04. PROJECT BRIEF & REQUIREMENTS`,
+          `----------------------------------------`,
+          submissionSuccess.projectDescription,
+        ].join('\n')
       )
     : '';
 
@@ -449,6 +492,20 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
                   {submissionSuccess.preferredDate} at {submissionSuccess.preferredTime} IST (Pending)
                 </span>
               </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Email Dispatch:</span>
+                <span
+                  className={`font-semibold text-right ${
+                    submissionSuccess.emailDispatched
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  {submissionSuccess.emailDispatched
+                    ? `Sent to ${SITE_CONFIG.social.servicesEmail}`
+                    : `Ready to email ${SITE_CONFIG.social.servicesEmail}`}
+                </span>
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row flex-wrap gap-3">
@@ -462,7 +519,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
               </button>
 
               <a
-                href={`mailto:${SITE_CONFIG.social.email}?subject=${emailSubject}&body=${emailBody}`}
+                href={`mailto:${SITE_CONFIG.social.servicesEmail}?subject=${emailSubject}&body=${emailBody}`}
                 className="flex-1 py-3.5 px-5 rounded-xl bg-slate-900 hover:bg-orange-500 dark:bg-slate-800 dark:hover:bg-orange-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Mail className="w-4 h-4" />

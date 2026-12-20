@@ -4,7 +4,6 @@ import { Footer } from './components/layout/Footer';
 import { Hero } from './components/sections/Hero';
 import { ServicesShowcase } from './components/sections/ServicesShowcase';
 import { Portfolio } from './components/sections/Portfolio';
-import { About } from './components/sections/About';
 import { LampayaConversations } from './components/sections/LampayaConversations';
 import { PhysicalPresenceMap } from './components/sections/PhysicalPresenceMap';
 import { ConsultationBooking } from './components/sections/ConsultationBooking';
@@ -15,6 +14,7 @@ import { ConsultationModal } from './components/ConsultationModal';
 import { AdminDashboardModal } from './components/admin/AdminDashboardModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppRoute, ExploreServicesPage } from './components/pages/ExploreServicesPage';
+import { AboutUsPage } from './components/pages/AboutUsPage';
 import { CustomisedBottlesPage } from './components/pages/CustomisedBottlesPage';
 import { LoginPage } from './components/pages/LoginPage';
 import { RegisterPage } from './components/pages/RegisterPage';
@@ -26,6 +26,7 @@ import { CustomerProfile } from './types';
 
 function resolveRoute(pathname: string): AppRoute {
   const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/about' || clean === '/about-us') return '/about';
   if (clean === '/explore' || clean === '/order-now') return '/explore';
   if (clean === '/customised-bottles') return '/customised-bottles';
   if (clean === '/login') return '/login';
@@ -34,14 +35,58 @@ function resolveRoute(pathname: string): AppRoute {
   return '/';
 }
 
-const ROUTE_TITLES: Record<AppRoute, string> = {
-  '/': 'LAMPAYA | Creative Brand-Building & Digital Experiences',
-  '/explore': 'Explore What We Do | LAMPAYA',
-  '/customised-bottles': 'Your Brand. Your Bottle. | Customised Water Bottles — LAMPAYA',
-  '/login': 'Customer Login | LAMPAYA',
-  '/register': 'Create Customer Account | LAMPAYA',
-  '/dashboard': 'Customer Dashboard | LAMPAYA',
+const ROUTE_SEO_META: Record<
+  AppRoute,
+  { title: string; description: string; robots: 'index, follow' | 'noindex, nofollow' }
+> = {
+  '/': {
+    title: 'LAMPAYA | Creative Brand-Building & Digital Experiences',
+    description:
+      'Where Brands Find Their Light. LAMPAYA creates brand identities, 3D websites, customised products, and memorable events for businesses across India.',
+    robots: 'index, follow',
+  },
+  '/about': {
+    title: 'About Us – LAMPAYA Brand Journey',
+    description:
+      'Discover the LAMPAYA journey from a single creative vision to a Pan-India brand-building studio spanning custom products, digital experiences, and events.',
+    robots: 'index, follow',
+  },
+  '/explore': {
+    title: 'Explore Brand & Digital Services – LAMPAYA',
+    description:
+      "Discover LAMPAYA's branding, 3D web development, customised water bottles, event management, and consultation services across India.",
+    robots: 'index, follow',
+  },
+  '/customised-bottles': {
+    title: 'Customised Water Bottles – LAMPAYA',
+    description:
+      'Design branded 250ml, 500ml, and 1000ml customised water bottles with your logo and fast Pan-India delivery from LAMPAYA.',
+    robots: 'index, follow',
+  },
+  '/login': {
+    title: 'Customer Login – LAMPAYA',
+    description: 'Sign in to your LAMPAYA customer account to manage orders and track live deliveries.',
+    robots: 'noindex, nofollow',
+  },
+  '/register': {
+    title: 'Create Account – LAMPAYA',
+    description: 'Create a LAMPAYA business account to place customised product orders and track shipments.',
+    robots: 'noindex, nofollow',
+  },
+  '/dashboard': {
+    title: 'Customer Dashboard – LAMPAYA',
+    description: 'Manage your LAMPAYA orders, delivery details, and brand requests.',
+    robots: 'noindex, nofollow',
+  },
 };
+
+function updateHeadMeta(attr: 'name' | 'property', key: string, content: string) {
+  const selector = `meta[${attr}="${key}"]`;
+  const existing = document.head.querySelector(selector);
+  if (existing) {
+    existing.setAttribute('content', content);
+  }
+}
 
 export default function App() {
   // Default strictly to light mode while keeping the dark mode toggle option
@@ -102,7 +147,28 @@ export default function App() {
   }, [isDark]);
 
   useEffect(() => {
-    document.title = ROUTE_TITLES[currentRoute];
+    const meta = ROUTE_SEO_META[currentRoute];
+    const canonicalUrl =
+      currentRoute === '/'
+        ? `${window.location.origin}/`
+        : `${window.location.origin}${currentRoute}`;
+
+    document.title = meta.title;
+    updateHeadMeta('name', 'description', meta.description);
+    updateHeadMeta('name', 'robots', meta.robots);
+    updateHeadMeta('property', 'og:title', meta.title);
+    updateHeadMeta('property', 'og:description', meta.description);
+    updateHeadMeta('property', 'og:url', canonicalUrl);
+    updateHeadMeta('name', 'twitter:title', meta.title);
+    updateHeadMeta('name', 'twitter:description', meta.description);
+
+    let canonicalLink = document.head.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
   }, [currentRoute]);
 
   useEffect(() => {
@@ -221,10 +287,7 @@ export default function App() {
                   onOpenBooking={() => handleOpenBooking()}
                 />
 
-                {/* 5. Brand Origin & Philosophy (Light + Path + Maya) */}
-                <About />
-
-                {/* 6. LAMPAYA Conversations (YouTube Video Podcasts & Official Channel) */}
+                {/* 4. LAMPAYA Conversations (YouTube Video Podcasts & Official Channel) */}
                 <LampayaConversations />
 
                 {/* 7. Our Physical Presence & Pan-India Reach */}
@@ -243,6 +306,13 @@ export default function App() {
                   onOpenBooking={() => handleOpenBooking()}
                 />
               </>
+            )}
+
+            {currentRoute === '/about' && (
+              <AboutUsPage
+                onNavigate={handleNavigate}
+                onOpenBooking={() => handleOpenBooking()}
+              />
             )}
 
             {currentRoute === '/explore' && (

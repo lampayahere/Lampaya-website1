@@ -1,10 +1,22 @@
 import React from 'react';
 import { BRAND_INFO } from '../../data/lampayaData';
 import { Sparkles, HeartHandshake } from 'lucide-react';
+import bottlesOriginImg from '../../assets/images/portfolio_custom_bottles_1793943132277.jpg';
 
-export const About: React.FC = () => {
+interface AboutProps {
+  embedded?: boolean;
+}
+
+export const About: React.FC<AboutProps> = ({ embedded = false }) => {
   return (
-    <section id="about" className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200/80 dark:border-slate-800">
+    <section
+      id="about"
+      className={`${
+        embedded
+          ? 'py-8 sm:py-10'
+          : 'py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200/80 dark:border-slate-800'
+      }`}
+    >
       {/* Brand Origin Story Section */}
       <div className="max-w-3xl mx-auto text-center mb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-[11px] font-semibold uppercase tracking-wider mb-2.5 border border-orange-500/20">
@@ -56,7 +68,7 @@ export const About: React.FC = () => {
         {/* Visual Root: Custom Water Bottles origin spotlight (5 cols) */}
         <div className="lg:col-span-5 relative group rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md aspect-[4/3] lg:aspect-auto lg:h-full min-h-[240px]">
           <img
-            src="/src/assets/images/portfolio_custom_bottles_1793943132277.jpg"
+            src={bottlesOriginImg}
             alt="Lampaya original customized water bottles"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
