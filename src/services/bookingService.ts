@@ -11,6 +11,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import { buildApiUrl } from '../config/api';
 import {
   BookingStatus,
   ConsultationFormState,
@@ -56,7 +57,9 @@ export async function reverseGeocodeCoordinates(
   lng: number
 ): Promise<ReverseGeocodeResult> {
   const res = await fetch(
-    `/api/reverse-geocode?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(String(lng))}`
+    buildApiUrl(
+      `/api/reverse-geocode?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(String(lng))}`
+    )
   );
   if (!res.ok) {
     throw new Error('Address lookup unavailable; coordinates were still captured.');
@@ -103,7 +106,7 @@ export async function submitConsultationBooking(
   let notificationMessage = 'Consultation request recorded in LAMPAYA database.';
   let emailDispatched = false;
   try {
-    const notifyRes = await fetch('/api/notifications/booking', {
+    const notifyRes = await fetch(buildApiUrl('/api/notifications/booking'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

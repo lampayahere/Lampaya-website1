@@ -42,6 +42,35 @@ const ADMIN_EMAIL = (process.env.ADMIN_NOTIFICATION_EMAIL || 'lampaya.admin@gmai
   .trim()
   .toLowerCase();
 
+function normalizeOrigin(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+const ALLOWED_ORIGINS = new Set<string>();
+if (FIREBASE_PROJECT_ID) {
+  ALLOWED_ORIGINS.add(`https://${FIREBASE_PROJECT_ID}.web.app`);
+  ALLOWED_ORIGINS.add(`https://${FIREBASE_PROJECT_ID}.firebaseapp.com`);
+}
+for (const entry of String(process.env.ALLOWED_ORIGINS || '').split(',')) {
+  const origin = normalizeOrigin(entry);
+  if (origin) ALLOWED_ORIGINS.add(origin);
+}
+const publicOrigin = normalizeOrigin(String(process.env.SITE_PUBLIC_URL || ''));
+if (publicOrigin) ALLOWED_ORIGINS.add(publicOrigin);
+if (!IS_PROD) {
+  ALLOWED_ORIGINS.add('http://localhost:3000');
+  ALLOWED_ORIGINS.add('http://127.0.0.1:3000');
+  ALLOWED_ORIGINS.add('http://localhost:5173');
+}
+
 const ALLOWED_ORDER_STATUSES = new Set([
   'Order Received',
   'Order Confirmed',
@@ -308,6 +337,31 @@ async function createServer() {
   const geocodeLimiter = createRateLimiter(30, 60_000);
   const notificationLimiter = createRateLimiter(15, 60_000);
 
+  // Strict CORS allowlist for cross-origin API calls (Firebase Hosting -> Render)
+  app.use('/api', (req, res, next) => {
+    const requestOrigin = typeof req.headers.origin === 'string' ? normalizeOrigin(req.headers.origin) : null;
+    const isAllowedOrigin = requestOrigin !== null && ALLOWED_ORIGINS.has(requestOrigin);
+
+    if (isAllowedOrigin && requestOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Max-Age', '600');
+    }
+
+    if (req.method === 'OPTIONS') {
+      if (req.headers.origin && !isAllowedOrigin) {
+        res.status(403).json({ error: 'Origin not allowed.' });
+        return;
+      }
+      res.status(204).end();
+      return;
+    }
+
+    next();
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'lampaya-api', emailModuleActive: isEmailModuleActive() });
   });
@@ -556,12 +610,21 @@ async function createServer() {
       cachedDistHtml = '';
     }
 
-    app.use(express.static(distPath, { index: false }));
-    app.get('*', (req, res) => {
-      const html = cachedDistHtml || fs.readFileSync(distIndexPath, 'utf8');
-      const origin = resolveSiteOrigin(req);
-      res.type('text/html; charset=utf-8').send(injectSeoIntoHtml(html, origin, req.path));
-    });
+    if (cachedDistHtml) {
+      app.use(express.static(distPath, { index: false }));
+      app.get('*', (req, res) => {
+        const origin = resolveSiteOrigin(req);
+        res.type('text/html; charset=utf-8').send(injectSeoIntoHtml(cachedDistHtml, origin, req.path));
+      });
+    } else {
+      // API-only production deployment (e.g., Render backend paired with Firebase Hosting frontend)
+      app.get('/', (_req, res) => {
+        res.json({ ok: true, service: 'lampaya-api', status: 'running' });
+      });
+      app.use((_req, res) => {
+        res.status(404).json({ error: 'Not found.' });
+      });
+    }
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

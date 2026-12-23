@@ -21,6 +21,7 @@ import {
   OperationType,
   sha256Hex,
 } from '../firebase';
+import { buildApiUrl } from '../config/api';
 import {
   BottleOrderFormState,
   BottleOrderRecord,
@@ -189,7 +190,7 @@ export async function submitBottleOrder(
   let emailDispatched = false;
 
   try {
-    const notifyRes = await fetch('/api/notifications/order', {
+    const notifyRes = await fetch(buildApiUrl('/api/notifications/order'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -436,7 +437,7 @@ export async function updateOrderStatusAsAdmin(
     if (idToken) {
       headers.Authorization = `Bearer ${idToken}`;
     }
-    await fetch('/api/notifications/order-status', {
+    await fetch(buildApiUrl('/api/notifications/order-status'), {
       method: 'POST',
       headers,
       body: JSON.stringify({

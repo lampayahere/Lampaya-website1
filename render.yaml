@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: lampaya-api
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npx tsx server.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FIREBASE_PROJECT_ID
+        value: core-pad-8m2sj
+      - key: ALLOWED_ORIGINS
+        value: https://core-pad-8m2sj.web.app,https://core-pad-8m2sj.firebaseapp.com
+      - key: EMAIL_NOTIFICATIONS_ENABLED
+        value: "true"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        value: LAMPAYA <lampayaofficial@gmail.com>
+      - key: ADMIN_NOTIFICATION_EMAIL
+        value: lampaya.admin@gmail.com
+      - key: CONSULTATION_NOTIFICATION_EMAIL
+        value: lampaya.services@gmail.com
+      - key: SITE_PUBLIC_URL
+        sync: false
