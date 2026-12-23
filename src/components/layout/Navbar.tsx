@@ -60,8 +60,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         mobileMenuOpen ? 'z-[60]' : 'z-50'
       } transition-colors duration-300 ${
         isScrolled || currentRoute !== '/'
-          ? 'bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs'
-          : 'bg-transparent'
+          ? 'bg-[#F7F4EC]/92 dark:bg-[#0A0B0D]/92 backdrop-blur-md border-b border-[#E4DFD2] dark:border-[#26282E] shadow-xs'
+          : 'bg-[#F7F4EC]/80 dark:bg-[#0A0B0D]/75 backdrop-blur-xs'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -174,7 +174,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenBooking}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-orange-500 text-white text-xs font-bold uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-orange-500/25 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0E0F11] dark:bg-[#F6B042] hover:bg-[#DC6D10] dark:hover:bg-[#DC6D10] text-white dark:text-[#0E0F11] dark:hover:text-white text-xs font-bold uppercase tracking-wider transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>BOOK CONSULTATION</span>
               <ArrowRight className="w-3.5 h-3.5" />

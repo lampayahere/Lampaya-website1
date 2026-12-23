@@ -1,6 +1,7 @@
 import React from 'react';
 import { Project } from '../../types';
 import { X, CheckCircle2, ArrowRight } from 'lucide-react';
+import { ModalBackdrop } from '../common/ModalBackdrop';
 
 interface CaseStudyModalProps {
   project: Project | null;
@@ -16,8 +17,14 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({
   if (!project) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl">
+    <ModalBackdrop
+      isOpen={Boolean(project)}
+      onClose={onClose}
+      zIndexClass="z-[80]"
+      className="p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      ariaLabel={project.title}
+    >
+      <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto overscroll-contain cursor-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl">
         {/* Close button */}
         <button
           onClick={onClose}
@@ -117,6 +124,6 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

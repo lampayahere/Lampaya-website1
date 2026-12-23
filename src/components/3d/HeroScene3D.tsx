@@ -7,11 +7,17 @@ import { BrandLogo } from '../common/BrandLogo';
 interface HeroScene3DProps {
   isDark?: boolean;
   navEmblemRef?: React.RefObject<HTMLDivElement | null>;
+  slotWrapRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 const smoothstep = (edge0: number, edge1: number, x: number) => {
   const t = THREE.MathUtils.clamp((x - edge0) / Math.max(0.0001, edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
+};
+
+const smootherstep = (edge0: number, edge1: number, x: number) => {
+  const t = THREE.MathUtils.clamp((x - edge0) / Math.max(0.0001, edge1 - edge0), 0, 1);
+  return t * t * t * (t * (t * 6 - 15) + 10);
 };
 
 const CAMERA_FOV = 40;
@@ -257,13 +263,15 @@ function createOfficialGoldGradientTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
+export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef, slotWrapRef }) => {
   const heroStageRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const portalBoxRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const navEmblemLatestRef = useRef<React.RefObject<HTMLDivElement | null> | undefined>(navEmblemRef);
   navEmblemLatestRef.current = navEmblemRef;
+  const slotWrapLatestRef = useRef<React.RefObject<HTMLDivElement | null> | undefined>(slotWrapRef);
+  slotWrapLatestRef.current = slotWrapRef;
 
   const [webglFailed, setWebglFailed] = useState<boolean>(false);
   const [portalMounted, setPortalMounted] = useState<boolean>(false);
@@ -789,11 +797,13 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
     let cachedStageLeft = 0;
     let cachedStageW = initW;
     let cachedStageH = initH;
+    let cachedSlotHeight = initH;
     let cachedTargetCx = 44;
     let cachedTargetCy = 32;
     let cachedTargetSize = 40;
     let cachedLogoPixelH = 180;
     let lastViewportW = window.innerWidth;
+    let cachedViewportH = window.innerHeight || 740;
     const LOGO_WORLD_HEIGHT = 2.28;
     const clock = new THREE.Clock();
 
@@ -805,8 +815,12 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       cachedStageW = Math.max(1, heroRect.width);
       cachedStageH = Math.max(1, heroRect.height);
 
+      const slotEl = slotWrapLatestRef.current?.current;
+      cachedSlotHeight = slotEl ? Math.max(cachedStageH, slotEl.offsetHeight) : cachedStageH;
+
       // Update fixed WebGL box size ONLY on initial mount or actual width/orientation change
       if (forceResizeRenderer) {
+        cachedViewportH = window.innerHeight || 740;
         portalBoxEl.style.width = `${cachedStageW}px`;
         portalBoxEl.style.height = `${cachedStageH}px`;
         const aspect = cachedStageW / cachedStageH;
@@ -835,14 +849,32 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
 
     const computeRawScrollProgress = () => {
       const scrollY = window.scrollY;
+      const isCompact = lastViewportW < 1024;
+      if (isCompact) {
+        const startScroll = Math.max(8, Math.min(cachedDocTop - cachedViewportH * 0.85, 160));
+        const travelDist = Math.max(240, Math.min(400, cachedStageH * 1.08));
+        return THREE.MathUtils.clamp((scrollY - startScroll) / travelDist, 0, 1);
+      }
       const startScroll = Math.max(12, cachedDocTop - 210);
       const travelDist = Math.max(240, cachedStageH * 0.9);
       return THREE.MathUtils.clamp((scrollY - startScroll) / travelDist, 0, 1);
     };
 
     const applyDockTransform = (p: number) => {
-      const eased = smoothstep(0, 1, p);
+      const isCompact = lastViewportW < 1024;
+      const eased = isCompact ? smootherstep(0, 1, p) : smoothstep(0, 1, p);
       const scrollY = window.scrollY;
+
+      // On mobile & tablet (<1024px), smoothly collapse the pedestal space so the marquee + next content cover it
+      const slotEl = slotWrapLatestRef.current?.current;
+      if (slotEl) {
+        if (isCompact) {
+          const collapsePx = eased * cachedSlotHeight;
+          slotEl.style.marginBottom = collapsePx > 0.05 ? `-${collapsePx.toFixed(1)}px` : '0px';
+        } else {
+          slotEl.style.marginBottom = '0px';
+        }
+      }
 
       // Current visual center of the hero stage without forced layout reflow
       const heroCx = cachedStageLeft + cachedStageW / 2;
@@ -865,15 +897,22 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       const ty = cy - cachedStageH / 2;
       portalBoxEl.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
 
-      // Fade out obsidian backdrop cleanly on scroll
-      const bgFade = 1 - smoothstep(0.04, 0.62, p);
+      // Fade out pedestal backdrop cleanly on scroll so it vanishes gracefully behind the rising content
+      const bgFade = isCompact ? 1 - smootherstep(0.06, 0.65, p) : 1 - smoothstep(0.04, 0.62, p);
       if (backdropRef.current) {
         backdropRef.current.style.opacity = bgFade.toFixed(3);
+        backdropRef.current.style.visibility = bgFade <= 0.002 ? 'hidden' : 'visible';
+        if (isCompact) {
+          const bgScale = THREE.MathUtils.lerp(1, 0.95, smootherstep(0.06, 0.65, p));
+          backdropRef.current.style.transform = `scale(${bgScale.toFixed(4)})`;
+        } else {
+          backdropRef.current.style.transform = 'none';
+        }
       }
 
       // Fade stage dust, ground shadow & additive star flares out well before reaching light navbar
       const envFade = 1 - smoothstep(0.04, 0.45, p);
-      const glowFade = 1 - smoothstep(0.18, 0.72, p);
+      const glowFade = isCompact ? 1 - smootherstep(0.15, 0.72, p) : 1 - smoothstep(0.18, 0.72, p);
       particleMaterial.opacity = 0.65 * envFade;
       groundShadowMat.opacity = 0.72 * envFade;
       stageEnvGroup.visible = envFade > 0.01;
@@ -884,8 +923,8 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       sparkLayerB.pts.visible = glowFade > 0.01;
 
       // Cross-fade 3D WebGL logo seamlessly into crisp 2D navbar PNG emblem
-      const portalOpacity = 1 - smoothstep(0.84, 0.985, p);
-      const navOpacity = smoothstep(0.8, 0.95, p);
+      const portalOpacity = isCompact ? 1 - smootherstep(0.82, 0.985, p) : 1 - smoothstep(0.84, 0.985, p);
+      const navOpacity = isCompact ? smootherstep(0.78, 0.95, p) : smoothstep(0.8, 0.95, p);
       portalBoxEl.style.opacity = portalOpacity.toFixed(3);
       portalBoxEl.style.visibility = portalOpacity <= 0.002 ? 'hidden' : 'visible';
 
@@ -897,7 +936,7 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
 
     const wakeLoopIfNeeded = () => {
       if (disposed) return;
-      if (isDocked && targetRawP < 0.995) {
+      if (isDocked && targetRawP < 0.996) {
         isDocked = false;
         portalBoxEl.style.visibility = 'visible';
         clock.getDelta();
@@ -907,10 +946,6 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
 
     const handleScrollDock = () => {
       targetRawP = computeRawScrollProgress();
-      // Keep transform tracking live during rapid scroll while loop stays active
-      if (!isDocked) {
-        applyDockTransform(smoothP);
-      }
       wakeLoopIfNeeded();
     };
 
@@ -1023,15 +1058,17 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       const time = clock.getElapsedTime();
       const st = animStateRef.current;
 
-      // Refresh target scroll progress & apply responsive smoothing (eliminates wheel/touch jitter)
+      // Refresh target scroll progress & apply silky responsive damping (eliminates touch/wheel jitter)
       targetRawP = computeRawScrollProgress();
-      smoothP = THREE.MathUtils.damp(smoothP, targetRawP, 18, delta);
-      if (Math.abs(smoothP - targetRawP) < 0.001) {
+      const isCompact = lastViewportW < 1024;
+      const dampLambda = isCompact ? 9.5 : 14;
+      smoothP = THREE.MathUtils.damp(smoothP, targetRawP, dampLambda, delta);
+      if (Math.abs(smoothP - targetRawP) < 0.0005) {
         smoothP = targetRawP;
       }
 
       // Snap cleanly when fully docked to free GPU while keeping navbar emblem solid
-      if (targetRawP >= 0.999 && smoothP >= 0.995) {
+      if (targetRawP >= 0.999 && smoothP >= 0.9985) {
         smoothP = 1;
         applyDockTransform(1);
         isDocked = true;
@@ -1143,6 +1180,10 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       if (navEl) {
         navEl.style.opacity = '1';
       }
+      const slotEl = slotWrapLatestRef.current?.current;
+      if (slotEl) {
+        slotEl.style.marginBottom = '0px';
+      }
 
       pillarGeo.dispose();
       roadGeo.dispose();
@@ -1185,7 +1226,7 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       <div
         id="hero-3d-stage"
         ref={heroStageRef}
-        className="relative w-full h-[380px] sm:h-[420px] md:h-[470px] rounded-3xl overflow-hidden bg-[#101010] border border-[#fbc04e]/25 shadow-2xl flex items-center justify-center"
+        className="relative w-full h-[240px] sm:h-[320px] md:h-[390px] rounded-[24px] overflow-hidden bg-[#14161A] border border-[#F6B042]/25 shadow-xl flex items-center justify-center"
       >
         <BrandLogo variant="emblem" size="xl" />
       </div>
@@ -1197,16 +1238,33 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ navEmblemRef }) => {
       <div
         id="hero-3d-stage"
         ref={heroStageRef}
-        className="relative w-full h-[380px] sm:h-[420px] md:h-[470px] rounded-3xl overflow-hidden select-none cursor-grab active:cursor-grabbing touch-pan-y"
+        className="relative w-full h-[240px] sm:h-[320px] md:h-[390px] rounded-[24px] overflow-hidden select-none cursor-grab active:cursor-grabbing touch-pan-y"
         aria-label="Interactive 3D LAMPAYA Logo"
       >
-        {/* Obsidian Backdrop Layer (fades cleanly via JS opacity with no conflicting CSS transition) */}
+        {/* Sculpted Studio Pedestal Backdrop (fades cleanly on scroll as the 3D emblem lifts to the navbar) */}
         <div
           ref={backdropRef}
-          className="absolute inset-0 rounded-3xl bg-[#101010] border border-[#fbc04e]/20 shadow-2xl pointer-events-none will-change-[opacity]"
+          className="absolute inset-0 rounded-[24px] bg-[#14161A] border border-[#F6B042]/22 shadow-inner pointer-events-none will-change-[opacity,transform] overflow-hidden"
           aria-hidden="true"
         >
-          <div className="absolute inset-0 rounded-3xl bg-radial from-[#5e3701]/25 via-[#101010]/40 to-[#101010]" />
+          {/* Warm studio radial bloom */}
+          <div className="absolute inset-0 bg-radial from-[#DC6D10]/28 via-[#5E3701]/14 to-transparent" />
+          {/* Delicate concentric orbital halo rings */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-[74%] aspect-square rounded-full border border-[#F6B042]/12" />
+            <div className="absolute w-[52%] aspect-square rounded-full border border-dashed border-[#DCD0FA]/16" />
+          </div>
+          {/* Architectural corner ticks */}
+          <span className="absolute top-3 left-3 w-3.5 h-3.5 border-t border-l border-[#F6B042]/45 rounded-tl-sm" />
+          <span className="absolute top-3 right-3 w-3.5 h-3.5 border-t border-r border-[#F6B042]/45 rounded-tr-sm" />
+          <span className="absolute bottom-3 left-3 w-3.5 h-3.5 border-b border-l border-[#F6B042]/45 rounded-bl-sm" />
+          <span className="absolute bottom-3 right-3 w-3.5 h-3.5 border-b border-r border-[#F6B042]/45 rounded-br-sm" />
+          {/* Subtle bottom pedestal label (PC only) */}
+          <div className="hidden lg:flex absolute bottom-3 inset-x-0 justify-center">
+            <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#C8C3B8]/65">
+              Interactive 3D Emblem
+            </span>
+          </div>
         </div>
       </div>
 

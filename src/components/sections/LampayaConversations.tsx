@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ModalBackdrop } from '../common/ModalBackdrop';
 import {
   LAMPAYA_CONVERSATIONS,
   extractYouTubeVideoId,
@@ -26,26 +27,25 @@ export const LampayaConversations: React.FC = () => {
   return (
     <section
       id="conversations"
-      className="py-9 sm:py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200/80 dark:border-slate-800"
+      className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-[#E4DFD2] dark:border-[#26282E]"
     >
       {/* Clean LAMPAYA Conversations Card Banner with Official YouTube Channel CTA */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-md">
+      <div className="rounded-[28px] bg-[#DCD0FA]/55 dark:bg-[#14161A] border border-[#C6B4F4] dark:border-[#26282E] p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-[11px] font-semibold uppercase tracking-wider mb-2.5 border border-red-500/20">
-              <Mic className="w-3 h-3" />
-              <span>Video Podcasts &amp; Dialogues</span>
-            </div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#4C348F] dark:text-[#DCD0FA] mb-2">
+              Video Podcasts &amp; Dialogues
+            </p>
 
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white font-display">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0E0F11] dark:text-[#F5F2EA] font-display">
               LAMPAYA{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 via-amber-500 to-orange-500">
-                CONVERSATIONS.
+              <span className="text-[#DC6D10] dark:text-[#F6B042]">
+                Conversations.
               </span>
             </h2>
 
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Watch candid conversations, founder stories, and creative dialogues on the official LAMPAYA YouTube channel.
+            <p className="mt-2 text-sm sm:text-base text-[#36332D] dark:text-[#B6B2A8] leading-relaxed">
+              Watch candid conversations, brand stories, and creative dialogues on the official LAMPAYA YouTube channel.
             </p>
           </div>
 
@@ -53,7 +53,7 @@ export const LampayaConversations: React.FC = () => {
             href={SITE_CONFIG.social.youtube}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-red-600 dark:hover:bg-red-600 dark:hover:text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm self-start lg:self-auto shrink-0"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-md bg-[#0E0F11] dark:bg-[#F6B042] text-white dark:text-[#0E0F11] hover:bg-[#DC6D10] dark:hover:bg-[#DC6D10] dark:hover:text-white font-semibold text-xs uppercase tracking-wider transition-colors self-start lg:self-auto shrink-0"
           >
             <Youtube className="w-4 h-4" />
             <span>Visit Official YouTube Channel</span>
@@ -133,15 +133,15 @@ export const LampayaConversations: React.FC = () => {
       )}
 
       {/* Episode Player Modal */}
-      {activeEpisode && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
-          onClick={() => setActiveEpisode(null)}
-        >
-          <div
-            className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <ModalBackdrop
+        isOpen={Boolean(activeEpisode)}
+        onClose={() => setActiveEpisode(null)}
+        zIndexClass="z-[80]"
+        className="p-4 bg-black/80 backdrop-blur-md"
+        ariaLabel={activeEpisode?.title}
+      >
+        {activeEpisode && (
+          <div className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto overscroll-contain cursor-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
             <button
               type="button"
               onClick={() => setActiveEpisode(null)}
@@ -227,8 +227,8 @@ export const LampayaConversations: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalBackdrop>
     </section>
   );
 };

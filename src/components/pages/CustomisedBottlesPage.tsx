@@ -50,8 +50,8 @@ import {
 import { processUploadedLogo } from '../../utils/logoProcessor';
 import { AppRoute } from './ExploreServicesPage';
 import { Interactive3DCard } from '../common/Interactive3DCard';
-import diningBottleImg from '../../assets/images/restaurant_dining_water_bottle_1797593040506.jpg';
-import bottleLineupImg from '../../assets/images/restaurant_custom_bottles_lineup_1797593038687.jpg';
+import diningBottleImg from '../../assets/images/lampaya_dining_bottle_1797980157598.jpg';
+import bottleLineupImg from '../../assets/images/lampaya_bottles_lineup_1797980157832.jpg';
 
 type PageView = 'order' | 'track';
 type WizardStep = 1 | 2 | 3;

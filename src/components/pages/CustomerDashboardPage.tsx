@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ModalBackdrop } from '../common/ModalBackdrop';
 import { User } from 'firebase/auth';
 import {
   AlertCircle,
@@ -1098,9 +1099,15 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
       </div>
 
       {/* ORDER DETAIL MODAL */}
-      {selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0D111A] p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <ModalBackdrop
+        isOpen={Boolean(selectedOrder)}
+        onClose={() => setSelectedOrder(null)}
+        zIndexClass="z-[80]"
+        className="bg-slate-950/70 backdrop-blur-xs p-4"
+        ariaLabel={selectedOrder ? `Order ${selectedOrder.orderId} details` : 'Order details'}
+      >
+        {selectedOrder && (
+          <div className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0D111A] p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto overscroll-contain cursor-auto">
             <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-white/10">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-amber-400">
@@ -1229,8 +1236,8 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalBackdrop>
     </div>
   );
 };

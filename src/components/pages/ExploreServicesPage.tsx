@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { ModalBackdrop } from '../common/ModalBackdrop';
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,11 +25,11 @@ import {
 import { MAIN_SERVICES, ADDITIONAL_SERVICES } from '../../data/lampayaData';
 import { AdditionalService } from '../../types';
 import { Interactive3DCard } from '../common/Interactive3DCard';
-import bottlesImg from '../../assets/images/restaurant_custom_bottles_lineup_1797593038687.jpg';
-import brandingImg from '../../assets/images/lampaya_brand_merch_1793943133399.jpg';
-import webImg from '../../assets/images/portfolio_digital_experience_1793943133227.jpg';
-import eventImg from '../../assets/images/portfolio_event_stage_1793943133417.jpg';
-import consultationImg from '../../assets/images/lampaya_business_consultation_1797593040025.jpg';
+import bottlesImg from '../../assets/images/lampaya_bottles_lineup_1797980157832.jpg';
+import brandingImg from '../../assets/images/lampaya_brand_merch_kit_1797980158316.jpg';
+import webImg from '../../assets/images/lampaya_digital_web_studio_1797980159137.jpg';
+import eventImg from '../../assets/images/lampaya_event_stage_show_1797980159146.jpg';
+import consultationImg from '../../assets/images/lampaya_consultation_studio_1797980159576.jpg';
 
 export type AppRoute =
   | '/'
@@ -554,9 +555,15 @@ export const ExploreServicesPage: React.FC<ExploreServicesPageProps> = ({
       </div>
 
       {/* Service Detail Modal for Core Services B–E */}
-      {selectedService && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <ModalBackdrop
+        isOpen={Boolean(selectedService)}
+        onClose={() => setSelectedService(null)}
+        zIndexClass="z-[80]"
+        className="p-4 bg-black/60 backdrop-blur-md"
+        ariaLabel={selectedService?.title}
+      >
+        {selectedService && (
+          <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto overscroll-contain cursor-auto">
             <button
               type="button"
               onClick={() => setSelectedService(null)}
@@ -608,13 +615,19 @@ export const ExploreServicesPage: React.FC<ExploreServicesPageProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalBackdrop>
 
       {/* Detail Modal for Any Selected "More Things We Do" Option */}
-      {selectedAdditional && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-          <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <ModalBackdrop
+        isOpen={Boolean(selectedAdditional)}
+        onClose={() => setSelectedAdditional(null)}
+        zIndexClass="z-[80]"
+        className="p-4 bg-black/60 backdrop-blur-md"
+        ariaLabel={selectedAdditional?.title}
+      >
+        {selectedAdditional && (
+          <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto overscroll-contain cursor-auto">
             <button
               type="button"
               onClick={() => setSelectedAdditional(null)}
@@ -688,8 +701,8 @@ export const ExploreServicesPage: React.FC<ExploreServicesPageProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalBackdrop>
     </div>
   );
 };

@@ -417,32 +417,39 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
       : null;
 
   return (
-    <section id="booking" className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      <div className="relative rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-7 shadow-lg overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-orange-500/15 via-amber-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
+    <section id="booking" className="py-12 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-[#E4DFD2] dark:border-[#26282E]">
+      <div className="relative rounded-[28px] bg-white dark:bg-[#14161A] border border-[#E4DFD2] dark:border-[#26282E] p-6 sm:p-8 overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-[#F6B042]/20 via-[#DCD0FA]/15 to-transparent blur-3xl pointer-events-none rounded-full" />
 
-        {/* Section Heading */}
-        <div className="max-w-3xl mb-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 text-[11px] font-semibold uppercase tracking-wider mb-2.5 border border-orange-500/20">
-            <Sparkles className="w-3 h-3" />
-            <span>Pan-India Brand Consultation</span>
+        {/* Section Heading — full width balanced row */}
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-6 mb-6 border-b border-[#E4DFD2] dark:border-[#26282E] relative z-10">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#DC6D10] dark:text-[#F6B042] mb-2">
+              Pan-India Brand Consultation
+            </p>
+
+            <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#0E0F11] dark:text-[#F5F2EA] font-display text-balance">
+              Your next big idea{' '}
+              <span className="text-[#DC6D10] dark:text-[#F6B042]">
+                could start here.
+              </span>
+            </h2>
+
+            <p className="mt-2 text-sm sm:text-base text-[#4A4842] dark:text-[#B6B2A8]">
+              Wherever you are in India, let's turn your vision into something remarkable.
+            </p>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white font-display">
-            YOUR NEXT BIG IDEA <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">
-              COULD START HERE.
-            </span>
-          </h2>
-
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            Wherever you are in India, let's turn your vision into something remarkable.
-          </p>
+          <div className="hidden md:flex items-center gap-2 text-xs font-medium text-[#5C5952] dark:text-[#A9A49A] whitespace-nowrap shrink-0">
+            <span>Free 1-on-1 Session</span>
+            <span aria-hidden="true">·</span>
+            <span>All 28 States &amp; UTs</span>
+          </div>
         </div>
 
         {/* Success State — Confirmed in Firestore */}
         {submissionSuccess ? (
-          <div className="p-8 sm:p-10 rounded-2xl bg-amber-500/5 border border-amber-500/30 max-w-2xl animate-in zoom-in-95 duration-300">
+          <div className="w-full p-6 sm:p-8 rounded-2xl bg-[#F6B042]/10 dark:bg-[#F6B042]/8 border border-[#F6B042]/35 animate-in zoom-in-95 duration-300">
             <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-4">
               <CheckCircle2 className="w-8 h-8 shrink-0" />
               <div>
@@ -540,7 +547,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
           </div>
         ) : isReviewStep ? (
           /* Pre-submit Summary Review */
-          <div className="max-w-3xl space-y-6 animate-in fade-in duration-200">
+          <div className="w-full space-y-6 animate-in fade-in duration-200">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
@@ -626,8 +633,8 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
             </button>
           </div>
         ) : (
-          /* Booking Form */
-          <form onSubmit={handleReviewBooking} className="max-w-3xl space-y-5" noValidate>
+          /* Booking Form — full width balanced layout */
+          <form onSubmit={handleReviewBooking} className="relative z-10 w-full space-y-5" noValidate>
             {errorMessage && (
               <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-rose-600 dark:text-rose-400 text-xs font-semibold">
                 <AlertCircle className="w-4 h-4 shrink-0" />
@@ -696,7 +703,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
               </div>
 
               {/* Upgraded Business Location Picker */}
-              <div className="sm:col-span-2 p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
+              <div className="sm:col-span-2 p-5 rounded-2xl bg-[#F7F4EC]/75 dark:bg-[#191C22]/80 border border-[#E4DFD2] dark:border-[#26282E] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                     Where is your business located? <span className="text-orange-500">*</span>
@@ -816,7 +823,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
             </div>
 
             {/* Preferred Future Date & 24-Hour Time Slot Selector (IST) */}
-            <div className="p-5 sm:p-6 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-5">
+            <div className="p-5 sm:p-6 rounded-2xl bg-[#F7F4EC]/75 dark:bg-[#191C22]/80 border border-[#E4DFD2] dark:border-[#26282E] space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                   <Calendar className="w-4 h-4 text-orange-500" />
@@ -928,7 +935,7 @@ export const ConsultationBooking: React.FC<ConsultationBookingProps> = ({
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
               <button
                 type="submit"
-                className="w-full sm:w-auto px-7 py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-7 py-3.5 rounded-md bg-[#0E0F11] dark:bg-[#F6B042] hover:bg-[#DC6D10] dark:hover:bg-[#DC6D10] text-white dark:text-[#0E0F11] dark:hover:text-white active:scale-95 font-semibold text-xs uppercase tracking-wider transition-colors duration-200 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>REVIEW BOOKING & LOCATION</span>
                 <ArrowRight className="w-4 h-4" />

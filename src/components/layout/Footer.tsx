@@ -2,39 +2,38 @@ import React from 'react';
 import type { User } from 'firebase/auth';
 import { SITE_CONFIG } from '../../config/siteConfig';
 import { BrandLogo } from '../common/BrandLogo';
-import { MapPin, ArrowRight, Mail, Phone, Globe, MessageSquare, Instagram, Linkedin, Youtube, LogIn, UserPlus, ShieldCheck, LayoutDashboard } from 'lucide-react';
+import { MapPin, ArrowRight, Mail, Phone, Globe, MessageSquare, Instagram, Linkedin, Youtube, LogIn, UserPlus, LayoutDashboard } from 'lucide-react';
 import { AppRoute } from '../pages/ExploreServicesPage';
 
 interface FooterProps {
   user?: User | null;
   onNavigate: (path: AppRoute, hashId?: string) => void;
   onOpenBooking: () => void;
-  onOpenAdmin: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking, onOpenAdmin }) => {
+export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking }) => {
   return (
-    <footer className="bg-slate-950 text-white border-t border-slate-900 pt-10 pb-6">
+    <footer className="bg-[#0E0F11] text-[#F5F2EA] border-t border-white/10 pt-10 pb-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 pb-8 border-b border-slate-900 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 pb-8 border-b border-white/10 items-start">
           {/* Col 1: Brand Info & Statement (2 cols) */}
           <div className="lg:col-span-2 space-y-5">
             <BrandLogo variant="inline" size="md" showTagline={true} />
 
             {/* Official Pan-India Brand Statement */}
-            <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
+            <p className="text-sm text-[#B6B2A8] max-w-sm leading-relaxed">
               {SITE_CONFIG.brand.mission}
             </p>
 
-            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs text-slate-400 space-y-2">
-              <div className="text-orange-400 font-semibold font-mono">
+            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-[#B6B2A8] space-y-2">
+              <div className="text-[#F6B042] font-semibold font-mono">
                 LAMPAYA = Light + Path + Maya
               </div>
               <div className="text-white font-semibold">
                 TAGLINE: "{SITE_CONFIG.brand.tagline}"
               </div>
-              <div className="pt-1 text-[11px] text-slate-500 border-t border-slate-800">
+              <div className="pt-1 text-[11px] text-[#9A968D] border-t border-white/10">
                 PHYSICAL PRESENCE: Varanasi | Lucknow | Prayagraj
                 <br />
                 SERVICE REACH: Across India.
@@ -47,7 +46,7 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
                 href={SITE_CONFIG.social.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-9 h-9 rounded-lg bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                className="w-9 h-9 rounded-lg bg-white/8 hover:bg-[#DC6D10] text-[#E8E4DA] hover:text-white flex items-center justify-center transition-colors border border-white/10"
                 aria-label="Instagram"
               >
                 <Instagram className="w-4 h-4" />
@@ -56,7 +55,7 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
                 href={SITE_CONFIG.social.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-9 h-9 rounded-lg bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                className="w-9 h-9 rounded-lg bg-white/8 hover:bg-[#DC6D10] text-[#E8E4DA] hover:text-white flex items-center justify-center transition-colors border border-white/10"
                 aria-label="LinkedIn"
               >
                 <Linkedin className="w-4 h-4" />
@@ -65,7 +64,7 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
                 href={SITE_CONFIG.social.youtube}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-9 h-9 rounded-lg bg-slate-900 hover:bg-orange-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                className="w-9 h-9 rounded-lg bg-white/8 hover:bg-[#DC6D10] text-[#E8E4DA] hover:text-white flex items-center justify-center transition-colors border border-white/10"
                 aria-label="YouTube"
               >
                 <Youtube className="w-4 h-4" />
@@ -74,7 +73,7 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
                 href={SITE_CONFIG.social.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-9 h-9 rounded-lg bg-slate-900 hover:bg-emerald-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-800"
+                className="w-9 h-9 rounded-lg bg-white/8 hover:bg-emerald-600 text-[#E8E4DA] hover:text-white flex items-center justify-center transition-colors border border-white/10"
                 aria-label="WhatsApp"
               >
                 <MessageSquare className="w-4 h-4" />
@@ -84,7 +83,7 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
             <div>
               <button
                 onClick={onOpenBooking}
-                className="px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-lg shadow-orange-500/20 flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3 rounded-md bg-[#F6B042] hover:bg-[#DC6D10] text-[#0E0F11] hover:text-white font-bold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <span>BOOK FREE CONSULTATION</span>
                 <ArrowRight className="w-4 h-4" />
@@ -152,12 +151,12 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
         </div>
 
         {/* Bold, High-Visibility Bottom Sign-In CTA Bar */}
-        <div className="my-5 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-orange-950/50 border border-orange-500/35 px-5 py-4 sm:px-6 sm:py-5 shadow-lg shadow-orange-500/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="my-5 rounded-[22px] bg-[#16181D] border border-[#F6B042]/40 px-5 py-4 sm:px-6 sm:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h4 className="text-base sm:text-lg font-black tracking-tight text-white font-display">
+            <h4 className="text-base sm:text-lg font-semibold tracking-tight text-white font-display">
               {user ? 'Welcome Back to LAMPAYA.' : 'Access Your LAMPAYA Account.'}
             </h4>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-[#B6B2A8]">
               {user
                 ? 'Track custom bottle orders, manage deliveries, and view your brand requests in one place.'
                 : 'Sign in to place customised bottle orders, track live dispatch updates, and manage your brand profile.'}
@@ -169,7 +168,7 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
               <button
                 type="button"
                 onClick={() => onNavigate('/dashboard')}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 hover:from-orange-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-500/30 transition-all flex items-center gap-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-md bg-[#F6B042] hover:bg-[#DC6D10] active:scale-95 text-[#0E0F11] hover:text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer"
               >
                 <LayoutDashboard className="w-4 h-4" />
                 <span>MY DASHBOARD</span>
@@ -180,7 +179,7 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
                 <button
                   type="button"
                   onClick={() => onNavigate('/login')}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 hover:from-orange-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-500/30 transition-all flex items-center gap-2 cursor-pointer"
+                  className="px-6 py-2.5 rounded-md bg-[#F6B042] hover:bg-[#DC6D10] active:scale-95 text-[#0E0F11] hover:text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>SIGN IN</span>
@@ -189,22 +188,13 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
                 <button
                   type="button"
                   onClick={() => onNavigate('/register')}
-                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2.5 rounded-md bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>CREATE ACCOUNT</span>
                 </button>
               </>
             )}
-
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-950/70 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-orange-400 font-bold text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin Portal</span>
-            </button>
           </div>
         </div>
 
@@ -219,14 +209,6 @@ export const Footer: React.FC<FooterProps> = ({ user, onNavigate, onOpenBooking,
             <span>Terms of Engagement</span>
             <span>·</span>
             <span>Nationwide Fulfillment</span>
-            <span>·</span>
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="text-slate-400 hover:text-orange-400 transition-colors font-semibold cursor-pointer"
-            >
-              Admin Portal
-            </button>
           </div>
         </div>
       </div>

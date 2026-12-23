@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ModalBackdrop } from '../common/ModalBackdrop';
 import {
   browserLocalPersistence,
   sendEmailVerification,
@@ -436,8 +437,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
-      <div className="relative w-full max-w-6xl max-h-[92vh] flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+    <ModalBackdrop
+      isOpen={isOpen}
+      onClose={onClose}
+      zIndexClass="z-[80]"
+      className="p-3 sm:p-6 bg-black/75 backdrop-blur-md"
+      ariaLabel="Admin operations dashboard"
+    >
+      <div className="relative w-full max-w-6xl max-h-[92vh] flex flex-col cursor-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
         {/* Top Modal Header */}
         <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-50/70 dark:bg-slate-950/60">
           <div className="flex items-center gap-3">
@@ -1189,9 +1196,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
       </div>
 
       {/* Customer-Wise Order History Modal */}
-      {selectedCustomer && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <ModalBackdrop
+        isOpen={Boolean(selectedCustomer)}
+        onClose={() => setSelectedCustomer(null)}
+        zIndexClass="z-[90]"
+        className="p-4 bg-black/70 backdrop-blur-xs"
+        ariaLabel={selectedCustomer ? `${selectedCustomer.businessName} order history` : 'Customer order history'}
+      >
+        {selectedCustomer && (
+          <div className="w-full max-w-3xl max-h-[88vh] flex flex-col cursor-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 bg-slate-50 dark:bg-slate-950/60">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 flex items-center gap-1.5">
@@ -1335,8 +1348,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ isOpen
               );
             })()}
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </ModalBackdrop>
+    </ModalBackdrop>
   );
 };

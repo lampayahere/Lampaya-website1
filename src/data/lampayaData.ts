@@ -1,5 +1,9 @@
 import { ServiceItem, AdditionalService, Project, PhysicalHub, PanIndiaNode } from '../types';
 import { SITE_CONFIG } from '../config/siteConfig';
+import lampayaBottlesLineupImg from '../assets/images/lampaya_bottles_lineup_1797980157832.jpg';
+import lampayaDigitalStudioImg from '../assets/images/lampaya_digital_web_studio_1797980159137.jpg';
+import lampayaEventStageImg from '../assets/images/lampaya_event_stage_show_1797980159146.jpg';
+import lampayaBrandMerchKitImg from '../assets/images/lampaya_brand_merch_kit_1797980158316.jpg';
 
 export const BRAND_INFO = {
   name: SITE_CONFIG.brand.name,
@@ -170,7 +174,7 @@ export const PORTFOLIO_PROJECTS: Project[] = [
     category: 'Customized Products',
     shortDescription: 'The foundational product line that launched Lampaya: turning everyday hydration into memorable brand identity.',
     fullDescription: 'Our journey began with a simple observation: everyday objects like drinkware are carried everywhere, creating hundreds of daily impressions. We engineered custom matte porcelain and brushed stainless steel vacuum bottles with precision laser branding and minimalist typography, showing how physical merchandise can feel like high luxury.',
-    image: '/src/assets/images/portfolio_custom_bottles_1793943132277.jpg',
+    image: lampayaBottlesLineupImg,
     deliverables: ['Custom Product Design', 'Industrial Sourcing', 'Laser Engraving', 'Luxury Packaging'],
     metrics: [
       { label: 'Units Delivered', value: '15,000+' },
@@ -186,7 +190,7 @@ export const PORTFOLIO_PROJECTS: Project[] = [
     category: 'Website',
     shortDescription: 'High-speed 3D web platform with dynamic micro-interactions, custom WebGL lighting, and fluid layouts.',
     fullDescription: 'We built a bespoke web presence blending Apple-level minimalism with cutting-edge 3D interactive canvases. Fast-loading, accessible, and responsive across every device from mobile to 4K monitors.',
-    image: '/src/assets/images/portfolio_digital_experience_1793943133227.jpg',
+    image: lampayaDigitalStudioImg,
     deliverables: ['3D Web Development', 'Design System', 'Responsive UI/UX', 'Performance Optimization'],
     metrics: [
       { label: 'Avg Session Time', value: '4m 12s' },
@@ -202,7 +206,7 @@ export const PORTFOLIO_PROJECTS: Project[] = [
     category: 'Event Management',
     shortDescription: 'Full-scale immersive stage design, synchronized LED choreography, and high-impact experiential launch.',
     fullDescription: 'From stage architecture and moving spotlights to customized attendee credentials and digital registration lounges, Lampaya orchestrated an unforgettable summit experience connecting industry leaders.',
-    image: '/src/assets/images/portfolio_event_stage_1793943133417.jpg',
+    image: lampayaEventStageImg,
     deliverables: ['Stage Architecture', 'LED Motion Graphics', 'Event Branding', 'Live Coordination'],
     metrics: [
       { label: 'Attendees', value: '2,400+' },
@@ -212,13 +216,13 @@ export const PORTFOLIO_PROJECTS: Project[] = [
     accentColor: '#EC4899',
   },
   {
-    id: 'arque-luxe-identity',
-    title: 'Arqué Luxe Comprehensive Identity System',
-    client: 'Arqué International',
+    id: 'lampaya-brand-identity-kit',
+    title: 'Lampaya Signature Brand Identity Suite',
+    client: 'Lampaya Studio Collection',
     category: 'Branding',
     shortDescription: 'A complete tactile and digital branding system: embossed stationery, luxury packaging, and gold-foil identity.',
     fullDescription: 'Crafted with timeless elegance, this identity package combines tactile linen textures, metallic brass accents, and minimalist letterforms that communicate supreme authority and bespoke craft.',
-    image: '/src/assets/images/lampaya_brand_merch_1793943133399.jpg',
+    image: lampayaBrandMerchKitImg,
     deliverables: ['Logo & Typography', 'Stationery Suite', 'Packaging Architecture', 'Brand Guidelines'],
     metrics: [
       { label: 'Brand Value', value: 'Tier 1' },
@@ -287,14 +291,6 @@ export const PAN_INDIA_NODES: PanIndiaNode[] = [
   { id: 'kochi', city: 'Kochi', state: 'Kerala', zone: 'South', type: 'collaboration_node', coordinates: { x: 320.7, y: 866.8 }, highlight: 'Maritime & Emerging Tech Startups' },
 ];
 
-export const PAN_INDIA_HIGHLIGHTS = [
-  'PAN-INDIA BRAND COLLABORATIONS',
-  'NATIONWIDE DIGITAL SERVICES',
-  'REMOTE CREATIVE CONSULTATIONS',
-  'ON-GROUND EVENT EXECUTION',
-  'CROSS-CITY BRAND ACTIVATIONS',
-];
-
 export const SOCIAL_WALL_ITEMS = [
   {
     id: 'post-1',
@@ -303,7 +299,7 @@ export const SOCIAL_WALL_ITEMS = [
     caption: 'Every legend starts with one tactile product. How our custom drinkware set the standard for high-craft branding.',
     likes: '1.4k',
     tag: '#LampayaCraft',
-    image: '/src/assets/images/portfolio_custom_bottles_1793943132277.jpg',
+    image: lampayaBottlesLineupImg,
     url: SITE_CONFIG.social.instagram,
   },
   {
@@ -313,7 +309,7 @@ export const SOCIAL_WALL_ITEMS = [
     caption: 'Why static flat websites are losing visitors, and how spatial Three.js storytelling elevates customer retention by 140%.',
     likes: '890',
     tag: '#DigitalExperience',
-    image: '/src/assets/images/portfolio_digital_experience_1793943133227.jpg',
+    image: lampayaDigitalStudioImg,
     url: SITE_CONFIG.social.linkedin,
   },
   {
@@ -323,7 +319,7 @@ export const SOCIAL_WALL_ITEMS = [
     caption: 'Behind the scenes at our latest brand activation summit. Making moments that live forever in customer memories.',
     likes: '2.1k',
     tag: '#EventManagement',
-    image: '/src/assets/images/portfolio_event_stage_1793943133417.jpg',
+    image: lampayaEventStageImg,
     url: SITE_CONFIG.social.instagram,
   },
   {
@@ -333,7 +329,7 @@ export const SOCIAL_WALL_ITEMS = [
     caption: 'Inside the design language of embossed luxury packaging and tactical stationery created for modern brands across India.',
     likes: '3.6k',
     tag: '#BrandIdentity',
-    image: '/src/assets/images/lampaya_brand_merch_1793943133399.jpg',
+    image: lampayaBrandMerchKitImg,
     url: SITE_CONFIG.social.youtube,
   },
 ];

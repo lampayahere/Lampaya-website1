@@ -241,10 +241,10 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-[#FBFBFC] dark:bg-[#0A0C10] text-slate-900 dark:text-slate-100 transition-colors duration-300 relative selection:bg-orange-500 selection:text-white">
-        {/* Ultra-subtle fine alabaster micro-grain & LAMPAYA Laptop-Bottle-Web-Journey print overlay */}
-        <div className="fixed inset-0 pointer-events-none z-0 bg-subtle-grain" aria-hidden="true" />
-        <div className="fixed inset-0 pointer-events-none z-0 bg-brand-print" aria-hidden="true" />
+      <div className="min-h-screen bg-[#F7F4EC] dark:bg-[#0A0B0D] text-[#0E0F11] dark:text-[#F5F2EA] transition-colors duration-300 relative selection:bg-[#DC6D10] selection:text-white">
+        {/* Ultra-subtle fine warm ivory micro-grain & LAMPAYA Laptop-Bottle-Web-Journey print overlay */}
+        <div className="fixed inset-0 pointer-events-none z-0 bg-subtle-grain opacity-75" aria-hidden="true" />
+        <div className="fixed inset-0 pointer-events-none z-0 bg-brand-print opacity-55 dark:opacity-70" aria-hidden="true" />
         <div className="relative z-[1]">
           {/* Desktop Fluid Custom Cursor */}
           <CustomCursor />
@@ -269,11 +269,11 @@ export default function App() {
           <main>
             {currentRoute === '/' && (
               <>
-                {/* 1. Main Hero & Scroll-Responsive 3D Logo */}
+                {/* 1. Sliding Services Hero Showcase & Scroll-Responsive 3D Logo */}
                 <Hero
                   isDark={isDark}
                   navEmblemRef={navEmblemRef}
-                  onOpenBooking={() => handleOpenBooking()}
+                  onOpenBooking={(serviceName) => handleOpenBooking(serviceName)}
                   onOrderNow={() => handleNavigate('/explore')}
                 />
 
@@ -380,7 +380,6 @@ export default function App() {
             user={user}
             onNavigate={handleNavigate}
             onOpenBooking={() => handleOpenBooking()}
-            onOpenAdmin={() => setIsAdminModalOpen(true)}
           />
 
           {/* Global Quick Consultation Modal */}
