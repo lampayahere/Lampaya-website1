@@ -14,8 +14,10 @@ import {
 import { BUSINESS_TYPES, CustomerRegistrationInput } from '../../types';
 import {
   formatFirebaseAuthError,
+  loginOrSignUpCustomerWithGoogle,
   registerCustomerAccount,
 } from '../../services/customerService';
+import { GoogleMark } from '../common/GoogleMark';
 
 interface RegisterPageProps {
   hasPendingDraft: boolean;
@@ -45,6 +47,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const updateField = <K extends keyof CustomerRegistrationInput>(
@@ -109,6 +112,23 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     }
   };
 
+  const handleGoogleSignUp = async () => {
+    setErrorMsg(null);
+    setGoogleSubmitting(true);
+    try {
+      await loginOrSignUpCustomerWithGoogle(true);
+      if (onAuthComplete) {
+        onAuthComplete();
+      } else {
+        onNavigate(hasPendingDraft ? '/customised-bottles' : '/dashboard');
+      }
+    } catch (err) {
+      setErrorMsg(formatFirebaseAuthError(err));
+    } finally {
+      setGoogleSubmitting(false);
+    }
+  };
+
   const inputClass =
     'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500';
   const labelClass = 'block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1';
@@ -166,6 +186,37 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               <span>{errorMsg}</span>
             </div>
           )}
+
+          <div className="mb-6 space-y-2.5">
+            <button
+              type="button"
+              disabled={submitting || googleSubmitting}
+              onClick={handleGoogleSignUp}
+              className="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.05] hover:bg-slate-50 dark:hover:bg-white/[0.09] disabled:opacity-60 text-slate-800 dark:text-white text-sm font-semibold flex items-center justify-center gap-2.5 transition-colors shadow-xs cursor-pointer"
+            >
+              {googleSubmitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Connecting to Google...
+                </>
+              ) : (
+                <>
+                  <GoogleMark className="w-4 h-4 shrink-0" />
+                  Sign up with Google
+                </>
+              )}
+            </button>
+            <p className="text-[11px] text-center text-slate-500 dark:text-slate-400">
+              Fastest setup — you can complete your restaurant or business delivery address right after sign-up.
+            </p>
+            <div className="relative flex items-center pt-2">
+              <div className="flex-grow border-t border-slate-200 dark:border-white/10" />
+              <span className="shrink-0 mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                or register with email
+              </span>
+              <div className="flex-grow border-t border-slate-200 dark:border-white/10" />
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Personal Information */}

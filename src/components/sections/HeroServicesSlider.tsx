@@ -17,6 +17,7 @@ import consultationImg from '../../assets/images/lampaya_consultation_studio_179
 
 interface HeroServicesSliderProps {
   onOrderNow: () => void;
+  onOrderBottles?: () => void;
   onOpenBooking: (serviceName?: string) => void;
 }
 
@@ -333,10 +334,10 @@ const OnlinePresenceCollage: React.FC<{ onSelect: (service?: string) => void }> 
 /* -------------------------------------------------------------------------- */
 /* Slide 2 Bento Collage — Branding, Custom Bottles, Packaging & Design       */
 /* -------------------------------------------------------------------------- */
-const BrandingCollage: React.FC<{ onSelect: (service?: string) => void; onOrderNow: () => void }> = ({
-  onSelect,
-  onOrderNow,
-}) => (
+const BrandingCollage: React.FC<{
+  onSelect: (service?: string) => void;
+  onOrderBottles: () => void;
+}> = ({ onSelect, onOrderBottles }) => (
   <div className="relative w-full max-w-[600px] mx-auto select-none">
     <FourPointStar className="hidden sm:block absolute -left-8 lg:-left-12 bottom-12 w-16 h-16 lg:w-20 lg:h-20 text-[#F6B042] pointer-events-none" />
 
@@ -373,7 +374,7 @@ const BrandingCollage: React.FC<{ onSelect: (service?: string) => void; onOrderN
       {/* Top-Right: Customised Water Bottles (Marigold + real photo) */}
       <button
         type="button"
-        onClick={onOrderNow}
+        onClick={onOrderBottles}
         className="col-span-6 group rounded-[22px] sm:rounded-[30px] bg-[#F6B042] text-[#0E0F11] p-3 sm:p-5 text-left min-h-[140px] sm:min-h-[225px] flex flex-col justify-between overflow-hidden transition-transform duration-300 hover:-translate-y-1 cursor-pointer"
       >
         <div className="text-[14px] sm:text-[1.22rem] font-semibold leading-[1.15] tracking-tight font-display">
@@ -639,6 +640,7 @@ const EventsCollage: React.FC<{ onSelect: (service?: string) => void }> = ({ onS
 
 export const HeroServicesSlider: React.FC<HeroServicesSliderProps> = ({
   onOrderNow,
+  onOrderBottles,
   onOpenBooking,
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -856,7 +858,10 @@ export const HeroServicesSlider: React.FC<HeroServicesSliderProps> = ({
           {/* Right Column: Asymmetric Tactile Bento Service Collage */}
           <div className="lg:col-span-7 relative">
             {activeIndex === 0 && (
-              <BrandingCollage onSelect={onOpenBooking} onOrderNow={onOrderNow} />
+              <BrandingCollage
+                onSelect={onOpenBooking}
+                onOrderBottles={onOrderBottles ?? onOrderNow}
+              />
             )}
             {activeIndex === 1 && <OnlinePresenceCollage onSelect={onOpenBooking} />}
             {activeIndex === 2 && <ContentCollage onSelect={onOpenBooking} />}

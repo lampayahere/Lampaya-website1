@@ -17,9 +17,11 @@ import { User } from 'firebase/auth';
 import {
   formatFirebaseAuthError,
   loginCustomerAccount,
+  loginOrSignUpCustomerWithGoogle,
   logoutCustomerAccount,
   sendCustomerPasswordReset,
 } from '../../services/customerService';
+import { GoogleMark } from '../common/GoogleMark';
 
 interface LoginPageProps {
   user: User | null;
@@ -41,6 +43,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   const [isResetMode, setIsResetMode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -65,6 +68,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setErrorMsg(formatFirebaseAuthError(err));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setGoogleSubmitting(true);
+    try {
+      await loginOrSignUpCustomerWithGoogle(rememberSession);
+      if (onAuthComplete) {
+        onAuthComplete();
+      } else {
+        onNavigate(hasPendingDraft ? '/customised-bottles' : '/dashboard');
+      }
+    } catch (err) {
+      setErrorMsg(formatFirebaseAuthError(err));
+    } finally {
+      setGoogleSubmitting(false);
     }
   };
 
@@ -212,7 +233,35 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </button>
             </form>
           ) : (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
+            <div className="space-y-4">
+              <button
+                type="button"
+                disabled={submitting || googleSubmitting}
+                onClick={handleGoogleLogin}
+                className="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.05] hover:bg-slate-50 dark:hover:bg-white/[0.09] disabled:opacity-60 text-slate-800 dark:text-white text-sm font-semibold flex items-center justify-center gap-2.5 transition-colors shadow-xs cursor-pointer"
+              >
+                {googleSubmitting ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    Connecting to Google...
+                  </>
+                ) : (
+                  <>
+                    <GoogleMark className="w-4 h-4 shrink-0" />
+                    Continue with Google
+                  </>
+                )}
+              </button>
+
+              <div className="relative flex items-center">
+                <div className="flex-grow border-t border-slate-200 dark:border-white/10" />
+                <span className="shrink-0 mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  or continue with email
+                </span>
+                <div className="flex-grow border-t border-slate-200 dark:border-white/10" />
+              </div>
+
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Email Address
@@ -303,7 +352,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   </>
                 )}
               </button>
-            </form>
+              </form>
+            </div>
           )}
 
           <div className="mt-6 pt-5 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3 text-xs">

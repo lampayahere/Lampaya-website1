@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Menu, X, Sun, Moon, ArrowRight, LogIn, UserCheck } from 'lucide-react';
+import { ShieldCheck, Menu, X, Sun, Moon, ArrowRight, LogIn, LogOut, UserCheck } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { BrandLogo } from '../common/BrandLogo';
 import { AppRoute } from '../pages/ExploreServicesPage';
@@ -15,6 +15,7 @@ interface NavbarProps {
   onToggleTheme: () => void;
   onOpenBooking: () => void;
   onOpenAdmin: () => void;
+  onSignOut: () => Promise<void> | void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -27,6 +28,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleTheme,
   onOpenBooking,
   onOpenAdmin,
+  onSignOut,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -121,19 +123,31 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Zone 3: Account + Utility Controls + Primary Action */}
           <div className="flex items-center gap-2 shrink-0">
             {user ? (
-              <button
-                type="button"
-                onClick={() => handleLinkClick('/dashboard')}
-                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  currentRoute === '/dashboard'
-                    ? 'bg-orange-500 text-white border-orange-500'
-                    : 'bg-white/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-500 hover:text-orange-600'
-                }`}
-                title="Customer Dashboard"
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>{accountLabel}</span>
-              </button>
+              <div className="hidden sm:inline-flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleLinkClick('/dashboard')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    currentRoute === '/dashboard'
+                      ? 'bg-orange-500 text-white border-orange-500'
+                      : 'bg-white/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-500 hover:text-orange-600'
+                  }`}
+                  title="Customer Dashboard"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span>{accountLabel}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/90 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white hover:border-rose-600 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  aria-label="Log Out"
+                  title="Log Out"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">Log Out</span>
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
@@ -266,14 +280,27 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
             {user ? (
-              <button
-                type="button"
-                onClick={() => handleLinkClick('/dashboard')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-bold"
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>My Dashboard</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleLinkClick('/dashboard')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-bold cursor-pointer"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span>My Dashboard</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setMobileMenuOpen(false);
+                    await onSignOut();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Log Out</span>
+                </button>
+              </>
             ) : (
               <>
                 <button

@@ -6,6 +6,7 @@ import {
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
 } from 'firebase/auth';
@@ -22,7 +23,7 @@ import {
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { CustomerProfile, CustomerRegistrationInput } from '../types';
 
 function sanitizeString(val: string, maxLen: number): string {
@@ -71,7 +72,16 @@ export function formatFirebaseAuthError(error: unknown): string {
     case 'auth/too-many-requests':
       return 'Too many login attempts. Please wait a few minutes or reset your password.';
     case 'auth/operation-not-allowed':
-      return 'Email/Password sign-in is not yet enabled in Firebase Console (Authentication → Sign-in method → Email/Password). Please enable it to activate customer accounts.';
+      return 'This sign-in method is not yet enabled in Firebase Console (Authentication → Sign-in method). Please enable it to continue.';
+    case 'auth/popup-blocked':
+      return 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in window was closed before completing. Please try again.';
+    case 'auth/unauthorized-domain':
+      return 'This domain is not yet authorized in Firebase Console (Authentication → Settings → Authorized domains).';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account already exists with this email using a different sign-in method. Please log in with that method first.';
     case 'auth/network-request-failed':
       return 'Network error while reaching authentication service. Please check your internet connection.';
     default:
@@ -168,6 +178,34 @@ export async function loginCustomerAccount(
   return {
     uid: credential.user.uid,
     email: credential.user.email,
+    profile,
+  };
+}
+
+export async function loginOrSignUpCustomerWithGoogle(
+  rememberSession = true
+): Promise<{
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  profile: CustomerProfile | null;
+}> {
+  await setPersistence(
+    auth,
+    rememberSession ? browserLocalPersistence : browserSessionPersistence
+  );
+  googleProvider.setCustomParameters({ prompt: 'select_account' });
+  const credential = await signInWithPopup(auth, googleProvider);
+  let profile: CustomerProfile | null = null;
+  try {
+    profile = await fetchCustomerProfile(credential.user.uid);
+  } catch {
+    profile = null;
+  }
+  return {
+    uid: credential.user.uid,
+    email: credential.user.email,
+    displayName: credential.user.displayName,
     profile,
   };
 }

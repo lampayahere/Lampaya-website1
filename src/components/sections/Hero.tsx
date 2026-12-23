@@ -7,6 +7,7 @@ interface HeroProps {
   navEmblemRef?: React.RefObject<HTMLDivElement | null>;
   onOpenBooking: (serviceName?: string) => void;
   onOrderNow: () => void;
+  onOrderBottles?: () => void;
 }
 
 export const Hero: React.FC<HeroProps> = ({
@@ -14,6 +15,7 @@ export const Hero: React.FC<HeroProps> = ({
   navEmblemRef,
   onOpenBooking,
   onOrderNow,
+  onOrderBottles,
 }) => {
   const slotWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -22,6 +24,7 @@ export const Hero: React.FC<HeroProps> = ({
       {/* First View: Full-bleed Sliding Editorial Services Showcase */}
       <HeroServicesSlider
         onOrderNow={onOrderNow}
+        onOrderBottles={onOrderBottles}
         onOpenBooking={onOpenBooking}
       />
 

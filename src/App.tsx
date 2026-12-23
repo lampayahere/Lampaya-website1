@@ -20,7 +20,7 @@ import { LoginPage } from './components/pages/LoginPage';
 import { RegisterPage } from './components/pages/RegisterPage';
 import { CustomerDashboardPage } from './components/pages/CustomerDashboardPage';
 import { useFirebaseAuth } from './firebase';
-import { fetchCustomerProfile } from './services/customerService';
+import { fetchCustomerProfile, logoutCustomerAccount } from './services/customerService';
 import { loadPendingOrderDraft } from './services/orderService';
 import { CustomerProfile } from './types';
 
@@ -263,6 +263,13 @@ export default function App() {
             onToggleTheme={handleToggleTheme}
             onOpenBooking={() => handleOpenBooking()}
             onOpenAdmin={() => setIsAdminModalOpen(true)}
+            onSignOut={async () => {
+              await logoutCustomerAccount();
+              setCustomerProfile(null);
+              if (currentRoute === '/dashboard') {
+                handleNavigate('/');
+              }
+            }}
           />
 
           {/* Main Experience Flows */}
@@ -275,6 +282,7 @@ export default function App() {
                   navEmblemRef={navEmblemRef}
                   onOpenBooking={(serviceName) => handleOpenBooking(serviceName)}
                   onOrderNow={() => handleNavigate('/explore')}
+                  onOrderBottles={() => handleNavigate('/customised-bottles')}
                 />
 
                 {/* 2. Three Main Service Categories (3D Interactive Cards) */}
