@@ -3,8 +3,8 @@ services:
     name: lampaya-api
     runtime: node
     plan: free
-    buildCommand: npm install --omit=dev
-    startCommand: npx tsx server.ts
+    buildCommand: bun install --production
+    startCommand: ./node_modules/.bin/tsx server.ts
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
